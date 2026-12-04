@@ -1,0 +1,137 @@
+{
+  "player": {
+    "name": "Charles",
+    "level": 1,
+    "xp": 0,
+    "xp_next": 200,
+    "coin": 0,
+    "hp": 60,
+    "hp_max": 60,
+    "atk": 8,
+    "def": 5,
+    "spd": 8,
+    "lck": 5,
+    "current_area": "A01",
+    "game_day": 1,
+    "day_hours": 0,
+    "arena_bets_today": {},
+    "daily_completed": {}
+  },
+  "inventory": [
+    { "item_id": "I06", "quantity": 1 },
+    { "item_id": "I07", "quantity": 1 },
+    { "item_id": "I08", "quantity": 1 },
+    { "item_id": "I11", "quantity": 1 }
+  ],
+  "equipped": { "weapon": "I06", "armor": "I07", "accessory": "I08" },
+  "skills": {
+    "street_fight": 1,
+    "stealth": 1,
+    "pickpocket": 0,
+    "intimidate": 0,
+    "barter": 0,
+    "street_medicine": 0,
+    "lockpick": 0,
+    "forgery": 0
+  },
+  "missions": [],
+  "crew": [],
+  "crew_unlocks": [],
+  "businesses": [],
+  "territory": [
+    {
+      "id": 1,
+      "area_id": "A01",
+      "name": "Ash Hollow Corner",
+      "status": "claimed",
+      "income": 5
+    },
+    {
+      "id": 2,
+      "area_id": "A04",
+      "name": "Bone Alley Junction",
+      "status": "claimed",
+      "income": 10
+    },
+    {
+      "id": 3,
+      "area_id": "A02",
+      "name": "Ashgate Crossroads",
+      "status": "unclaimed",
+      "income": 5
+    },
+    {
+      "id": 4,
+      "area_id": "A12",
+      "name": "Hollow Entry",
+      "status": "contested",
+      "income": 8
+    }
+  ],
+  "faction_rep": [
+    {
+      "faction_id": "F01",
+      "name": "The Fangsmen",
+      "rep": 35,
+      "status": "neutral"
+    },
+    {
+      "faction_id": "F02",
+      "name": "Crimson Ledger",
+      "rep": 20,
+      "status": "neutral"
+    },
+    {
+      "faction_id": "F03",
+      "name": "Glass Wives",
+      "rep": 10,
+      "status": "neutral"
+    },
+    {
+      "faction_id": "F04",
+      "name": "Blacktongues",
+      "rep": 5,
+      "status": "hostile"
+    },
+    {
+      "faction_id": "F05",
+      "name": "Emberborn",
+      "rep": 15,
+      "status": "neutral"
+    },
+    {
+      "faction_id": "F06",
+      "name": "Greybloods",
+      "rep": 40,
+      "status": "neutral"
+    },
+    {
+      "faction_id": "F07",
+      "name": "Forum Council",
+      "rep": 5,
+      "status": "hostile"
+    },
+    {
+      "faction_id": "F08",
+      "name": "Pallid Court",
+      "rep": 10,
+      "status": "neutral"
+    },
+    {
+      "faction_id": "F09",
+      "name": "Needle Priests",
+      "rep": 15,
+      "status": "neutral"
+    },
+    {
+      "faction_id": "F10",
+      "name": "Bitter Chain",
+      "rep": 0,
+      "status": "hostile"
+    }
+  ],
+  "story_flags": {
+    "dev_grant_v1": true
+  },
+  "session_log": []
+}

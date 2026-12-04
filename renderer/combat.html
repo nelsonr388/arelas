@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arelas Chronicles — Combat v7</title>
+<style>
+:root{
+  --bg:#090B10;--panel:#0F1420;--p2:#141A2A;--p3:#0B0F1A;
+  --b1:#1E2840;--b2:#2A3854;--tx:#C8D4E8;--mt:#5A6A85;--dim:#2A3450;
+  --gd:#C8A040;--gd2:#F0C030;--rd:#5C1010;--rd2:#C03030;--rd3:#FF6060;
+  --gn2:#50985A;--tl:#0F3A45;--tl2:#3A8A9A;--bl2:#4A7AAA;--pu2:#8A70AA;
+  --st:#3A5070;--st2:#6A90B0;--bsb:#9B2020;--mbb:#B07A18;--alb:#2A6090;--acb:#3A8A9A;
+  --r:4px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--tx);font-family:'Georgia',serif;font-size:16px;display:flex;align-items:center;justify-content:center}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+
+/* ── Util ── */
+.gd{color:var(--gd)}.gd2{color:var(--gd2)}.rd2{color:var(--rd2)}.rd3{color:var(--rd3)}.gn2{color:var(--gn2)}.tl2{color:var(--tl2)}.mt{color:var(--mt)}.st2{color:var(--st2)}.pu2{color:var(--pu2)}
+.fl{display:flex}.col{flex-direction:column}.fa{align-items:center}.fj{justify-content:space-between}.fc{justify-content:center}.bold{font-weight:bold}
+
+/* ═══ INTRO OVERLAY ═══ */
+#intro{position:fixed;inset:0;z-index:1200;background:radial-gradient(ellipse at 50% 40%,#080C18 0%,#030508 100%);
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .4s ease-in,transform .4s ease-in}
+#intro.hiding{opacity:0;transform:scale(1.03);pointer-events:none}
+#intro-inner{width:100%;max-width:860px;padding:32px 40px;display:flex;flex-direction:column;gap:18px;position:relative}
+#intro-badge{font-size:12px;letter-spacing:3.5px;text-transform:uppercase;color:var(--mt)}
+#intro-hl{font-size:38px;font-weight:bold;color:var(--rd2);letter-spacing:4px;line-height:1;text-shadow:0 0 40px rgba(192,48,48,.5)}
+#intro-faction{font-size:14px;letter-spacing:3px;text-transform:uppercase;color:#A06060;margin-top:-6px}
+#intro-split{display:grid;grid-template-columns:1fr 320px;gap:28px;margin-top:4px}
+#intro-narrative{display:flex;flex-direction:column;gap:11px}
+#intro-narrative p{font-size:16px;color:#9AAABE;line-height:1.7}
+.intro-hint{font-size:11.5px!important;color:var(--gd)!important;border-left:2px solid var(--gd);padding-left:10px;font-style:italic}
+#intro-enemies{display:flex;flex-direction:column;gap:8px}
+.ie-card{background:rgba(10,14,24,.9);border:1px solid var(--b2);border-radius:5px;padding:10px 13px;display:flex;align-items:center;gap:12px;transition:border-color .2s}
+.ie-card.ie-boss{border-color:var(--mbb);background:rgba(20,16,6,.9)}
+.ie-card.ie-unk{border-color:#1A2440;opacity:.7;filter:blur(.3px)}
+.ie-port{font-size:30px;flex-shrink:0;width:38px;text-align:center}
+.ie-info{flex:1;min-width:0}
+.ie-name{font-size:14px;font-weight:bold;color:var(--tx)}
+.ie-card.ie-boss .ie-name{color:var(--gd)}
+.ie-card.ie-unk .ie-name{color:var(--mt)}
+.ie-title{font-size:12px;color:var(--mt);margin-top:2px;font-style:italic}
+.ie-lv{font-size:12px;color:var(--st2);margin-top:3px}
+.ie-card.ie-boss .ie-lv{color:#D4A040}
+.ie-card.ie-unk .ie-lv{color:#3A4A6A}
+#intro-footer{display:flex;align-items:center;gap:16px;border-top:1px solid var(--b1);padding-top:16px}
+#intro-btn{padding:12px 36px;border-radius:4px;background:var(--rd);border:1px solid var(--rd2);color:#E08080;
+  font-family:inherit;font-size:16px;font-weight:bold;cursor:pointer;letter-spacing:1px;
+  transition:all .2s;animation:ibpulse 2s ease-in-out infinite}
+#intro-btn:hover{background:#3A0808;border-color:#E04040;color:#F8A0A0;box-shadow:0 0 20px rgba(192,48,48,.4)}
+@keyframes ibpulse{0%,100%{box-shadow:0 0 0 rgba(192,48,48,0)} 50%{box-shadow:0 0 18px rgba(192,48,48,.35)}}
+#intro-tip{font-size:13px;color:var(--mt);font-style:italic}
+
+/* ═══ SHELL ═══ */
+#cw{position:fixed;inset:0;background:rgba(2,4,8,.97);display:flex;align-items:center;justify-content:center;z-index:999;
+  opacity:0;pointer-events:none;transform:scale(.97);
+  transition:opacity .4s ease-out,transform .4s ease-out}
+#cw.active{opacity:1;pointer-events:all;transform:scale(1)}
+#cw.closing{opacity:0;pointer-events:none;transform:scale(.97)}
+#cm{
+  width:100%;max-width:1240px;height:calc(100vh - 20px);max-height:840px;
+  display:grid;
+  grid-template-rows:48px 1fr 80px 300px;
+  background:var(--p2);border:1px solid var(--b2);border-radius:6px;
+  overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,.95);
+}
+
+/* ═══ HEADER ═══ */
+#hdr{background:#080C14;border-bottom:1px solid var(--b2);padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hl{display:flex;flex-direction:column;gap:1px}
+.hl-loc{font-size:9.5px;letter-spacing:2.5px;text-transform:uppercase;color:var(--mt)}
+.hl-ttl{font-size:18px;font-weight:bold;color:var(--rd2)}
+.hc{display:flex;align-items:center;gap:5px}
+.tplbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mt)}
+#tpips{display:flex;gap:3px}
+.tp{width:28px;height:28px;border-radius:3px;border:1px solid var(--b2);background:var(--panel);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    font-size:11px;color:var(--mt);transition:all .2s}
+.tp .tpi{font-size:15px}
+.tp.tpa{border-color:var(--tl2);background:#0D2830;color:var(--tl2)}
+.tp.tpe{border-color:var(--rd2);background:#180808;color:var(--rd2)}
+.tp.tpd{opacity:.25;filter:grayscale(1)}
+.hr{display:flex;align-items:center;gap:8px}
+.rb{background:var(--rd);border:1px solid var(--rd2);border-radius:3px;padding:3px 11px;text-align:center}
+.rb .rl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#E07070}
+.rb .rv{font-size:17px;font-weight:bold;line-height:1.1;color:var(--tx)}
+#flee-btn{padding:4px 11px;border-radius:3px;font-family:inherit;font-size:12px;letter-spacing:.5px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all .2s}
+#flee-btn.fa2{background:transparent;border:1px solid var(--b2);color:var(--mt)}
+#flee-btn.fa2:hover{border-color:var(--rd2);color:var(--rd2)}
+#flee-btn.fl2{background:#100808;border:1px solid #3A1010;color:#5A2020;cursor:not-allowed}
+
+/* ═══ ENEMY ZONE (1fr — fills beautifully) ═══ */
+#ez{background:linear-gradient(to bottom,#05070D 0%,#08090F 50%,#0C1020 100%);
+    border-bottom:1px solid var(--b1);
+    display:flex;align-items:center;justify-content:center;
+    padding:12px 24px;gap:16px;overflow-x:auto;overflow-y:hidden;position:relative}
+#ez::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 75% 95% at 50% 50%,transparent 35%,rgba(2,4,8,.5) 100%);pointer-events:none}
+
+/* Enemy cards — sized so portraits fill the 1fr zone height */
+.ec{display:flex;flex-direction:column;align-items:center;border-radius:5px;border:1px solid var(--b1);
+    background:rgba(10,14,24,.92);padding:8px 8px 7px;cursor:pointer;transition:all .2s;
+    position:relative;flex-shrink:0;user-select:none;overflow:visible}
+.ec:hover:not(.edd):not(.ehid){border-color:var(--gd);box-shadow:0 0 10px rgba(200,160,64,.2)}
+.ec.enrm{width:112px}
+.ec.emb {width:132px;border-color:var(--mbb);box-shadow:0 0 8px rgba(176,122,24,.15)}
+.ec.ebs {width:154px;border-color:var(--bsb);box-shadow:0 0 16px rgba(155,32,32,.22)}
+.ec.etgt{border-color:var(--gd2)!important;box-shadow:0 0 14px rgba(240,192,48,.4)!important}
+.ec.eact{border-color:var(--rd2);animation:pred 1s ease-in-out infinite alternate}
+@keyframes pred{from{box-shadow:0 0 6px rgba(192,48,48,.25)} to{box-shadow:0 0 20px rgba(192,48,48,.6)}}
+.ec.edying{animation:dFx 1.1s ease-out forwards;pointer-events:none}
+@keyframes dFx{0%{filter:brightness(4) saturate(0);box-shadow:0 0 40px rgba(255,255,255,.6)} 25%{filter:brightness(2) saturate(0)} 100%{filter:brightness(.35) grayscale(1);opacity:.2}}
+.ec.edd{opacity:.18;filter:grayscale(1);cursor:not-allowed;pointer-events:none}
+.death-o{position:absolute;inset:0;border-radius:5px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;background:rgba(0,0,0,.72);opacity:0;animation:fSkull .4s .55s ease-out forwards}
+@keyframes fSkull{from{opacity:0;transform:scale(.4)} to{opacity:1;transform:scale(1)}}
+.death-o span{font-size:34px}.death-o small{font-size:11px;letter-spacing:2px;font-weight:bold;color:var(--rd2)}
+.ec.ehid{filter:brightness(.2) blur(1.5px);cursor:not-allowed}
+.ec.ehid .ept-ico{opacity:.1}
+.ec.erev{animation:cReveal 1.3s ease-out forwards}
+@keyframes cReveal{0%{filter:blur(6px) brightness(.2);transform:scale(.88)} 45%{filter:blur(0) brightness(2.8) saturate(2.5);transform:scale(1.06)} 100%{filter:none;transform:scale(1)}}
+.etb{display:block;width:100%;text-align:center;font-size:8.5px;font-weight:bold;letter-spacing:1.5px;
+  padding:3px 6px;border-radius:3px;margin:5px 0 3px;text-transform:uppercase}
+.etb-b{background:#3A0808;color:#FF9090;border:1px solid #C83030;box-shadow:0 0 8px rgba(200,48,48,.25)}
+.etb-m{background:#2A1A00;color:#F0B840;border:1px solid #B07820;box-shadow:0 0 6px rgba(176,120,24,.2)}
+.etb-h{background:#0A1830;color:#5080C0;border:1px solid #204080}
+.etring{position:absolute;inset:-1px;border-radius:5px;border:2px solid var(--gd2);pointer-events:none;opacity:0;transition:opacity .15s}
+.ec.etgt .etring{opacity:1}
+/* Portrait — auto-sizes to zone via CSS clamp on 1fr height */
+.ept{border-radius:3px;border:1px solid var(--b2);background:linear-gradient(160deg,#0A1020,#07090F);
+     display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+     margin-bottom:5px;position:relative;overflow:hidden}
+.enrm .ept{width:76px;height:clamp(88px,14vh,130px)}
+.emb  .ept{width:96px;height:clamp(110px,18vh,165px)}
+.ebs  .ept{width:120px;height:clamp(140px,22vh,210px)}
+.ept-ico{opacity:.45}
+.enrm .ept-ico{font-size:clamp(28px,4vh,40px)}
+.emb  .ept-ico{font-size:clamp(36px,5vh,50px)}
+.ebs  .ept-ico{font-size:clamp(46px,6.5vh,66px)}
+.ept-lbl{font-size:6.5px;color:var(--mt);letter-spacing:1px}
+.en{font-size:14px;font-weight:bold;text-align:center;line-height:1.2;margin-bottom:2px}
+.ebs .en{color:#E08080;font-size:10.5px}.emb .en{color:#D4A040}.enrm .en{color:var(--tx)}
+.etitle{font-size:8.5px;color:var(--mt);text-align:center;margin-bottom:4px;font-style:italic}
+.elvr{display:flex;align-items:center;justify-content:center;gap:3px;margin-bottom:4px}
+.elvl{font-size:12px;background:var(--p2);border:1px solid var(--b2);border-radius:2px;padding:1px 5px;color:var(--st2)}
+.ebs .elvl{background:#200808;border-color:#601010;color:#E08080}
+.emb .elvl{background:#201408;border-color:#604010;color:#D4A040}
+.ehpw{width:100%;height:5px;background:#040608;border-radius:3px;border:1px solid var(--dim);overflow:hidden;margin-bottom:2px}
+.ehpf{height:100%;border-radius:3px;transition:width .5s}
+.ehph{background:linear-gradient(90deg,#1A6B2A,#30B850)}.ehpm{background:linear-gradient(90deg,#6B5A10,#C0A020)}.ehpl{background:linear-gradient(90deg,#8B1A1A,#C83030)}
+.ehpv{font-size:8.5px;color:var(--mt);text-align:center;margin-bottom:3px}
+.ehpv s{color:var(--tx)}
+.ephs{display:flex;gap:3px;justify-content:center;margin-bottom:3px}
+.eph{width:11px;height:4px;border-radius:1px;background:var(--dim);border:1px solid var(--b1)}
+.eph.on{background:var(--rd2);border-color:#E04040}.eph.dn{background:#3A1010;border-color:#6A2020}
+.esc{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.sc{font-size:9px;font-weight:bold;padding:1px 3px;border-radius:2px;border:1px solid}
+.sc-bleed{background:#2A0010;color:#FF4070;border-color:#8B1040}
+.sc-stun{background:#201A00;color:#F0D040;border-color:#8B7010}
+.sc-poison{background:#0A2A0A;color:#60E060;border-color:#1A8B1A}
+.sc-fire{background:#2A1000;color:#FF8040;border-color:#8B3010}
+
+/* ═══ LOG STRIP ═══ */
+#ls{border-bottom:1px solid var(--b2);display:flex;flex-direction:column;overflow:hidden;background:#07090F}
+#lsh{padding:3px 12px;border-bottom:1px solid var(--b1);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--mt);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+#cl{flex:1;overflow-y:auto;padding:3px 12px;display:flex;flex-direction:column;gap:2px}
+.le{font-size:14px;line-height:1.5;padding-left:7px;border-left:2px solid var(--b1);color:var(--mt)}
+.le-p{border-color:var(--alb);color:var(--tx)}.le-c{border-color:var(--st2);color:var(--st2)}
+.le-e{border-color:#6A2020;color:#C08080}.le-b{border-color:var(--rd2);color:var(--rd3);font-weight:bold}
+.le-s{border-color:var(--gd);color:var(--gd);font-style:italic}.le-k{border-color:var(--gd2);color:var(--gd2);font-weight:bold}
+.lh{color:var(--rd3)}.lheal{color:var(--gn2)}.ld{color:var(--gd2)}
+
+/* ═══ BOTTOM ZONE (300px fixed) ═══ */
+#bz{display:grid;grid-template-columns:1fr 290px;overflow:hidden;background:var(--p3)}
+
+/* ─── Party Strip ─── */
+#ps{border-right:1px solid var(--b1);display:flex;align-items:stretch;padding:8px 10px;gap:8px;overflow-x:auto;overflow-y:hidden}
+.ac{
+  flex-shrink:0;width:160px;
+  background:var(--panel);border:1px solid var(--b2);border-radius:4px;
+  padding:7px 7px;cursor:pointer;transition:all .2s;
+  display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden;
+}
+.ac:hover:not(.acd):not(.acs){border-color:var(--alb)}
+.ac.aact{border-color:var(--acb);background:#0C1A24;box-shadow:0 0 8px rgba(58,138,154,.18)}
+.ac.aact::before,.ac.aq::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:4px 4px 0 0}
+.ac.aact::before{background:var(--tl2)}
+.ac.aq{border-color:var(--gn2);background:#0A1A0E}
+.ac.aq::before{background:var(--gn2)}
+.ac.acd{filter:grayscale(1);opacity:.35;cursor:not-allowed;pointer-events:none}
+.ac.acd::after{content:'☠ FALLEN';position:absolute;inset:0;background:rgba(60,0,0,.72);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;color:var(--rd2);letter-spacing:2px;border-radius:4px}
+.ac.acs{opacity:.5;cursor:not-allowed}
+.ac.adying{animation:aDeath .9s ease-out forwards}
+@keyframes aDeath{0%{filter:brightness(3.5) saturate(0)} 30%{filter:brightness(1.5) saturate(0)} 100%{filter:grayscale(1);opacity:.35}}
+/* Ally card internals */
+.at{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.ap{width:38px;height:46px;flex-shrink:0;border-radius:3px;border:1px solid var(--b2);background:linear-gradient(160deg,#0C1220,#0A0E18);display:flex;align-items:center;justify-content:center;font-size:24px;position:relative;overflow:hidden}
+.ap-portrait{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;border-radius:2px}
+.atb2{position:absolute;top:1px;left:1px;font-size:5.5px;font-weight:bold;padding:1px 3px;border-radius:2px}
+.atbp{background:#0A2040;color:#80B8E0;border:1px solid #2060A0}
+.atbc{background:#1A2A1A;color:#80C080;border:1px solid #306030}
+.ai{flex:1;min-width:0}
+.an{font-size:15px;font-weight:bold;color:var(--tx);line-height:1}.anp{color:var(--gd2)!important}
+.ac.aact .an{color:var(--tl2)}
+.ati{font-size:8.5px;color:var(--mt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.alv{font-size:8.5px;color:var(--st2)}
+.abr{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.abl{font-size:10px;color:var(--mt);width:13px;flex-shrink:0}
+.abw{flex:1;height:5px;background:#040608;border-radius:2px;border:1px solid var(--dim);overflow:hidden}
+.abf{height:100%;border-radius:2px;transition:width .4s}
+.afhh{background:linear-gradient(90deg,#1A6B2A,#30B850)}.afhm{background:linear-gradient(90deg,#6B5A10,#C0A020)}.afhl{background:linear-gradient(90deg,#8B1A1A,#C83030)}
+.afhs{background:linear-gradient(90deg,#1A3A6A,#4080C0)}
+.abv{font-size:10px;color:var(--mt);min-width:32px;text-align:right;flex-shrink:0}
+.abv .cv{color:var(--tx)}
+/* Ally weapons mini-list */
+.awep{display:flex;gap:3px;flex-wrap:wrap;flex-shrink:0;border-top:1px solid var(--b1);padding-top:3px}
+.awchip{font-size:8.5px;color:var(--mt);background:var(--p2);border:1px solid var(--b1);border-radius:2px;padding:1px 4px;display:flex;align-items:center;gap:2px}
+.awchip span{font-size:12px}
+/* Queued action */
+.aqr{display:flex;align-items:center;gap:3px;font-size:8.5px;color:var(--gn2);border-top:1px solid var(--b1);padding-top:3px;flex-shrink:0}
+.astatus{display:flex;gap:2px;flex-wrap:wrap;flex-shrink:0}
+
+/* ─── Action Console (290px wide, 300px tall) ─── */
+#acn{
+  display:flex;flex-direction:column;
+  padding:7px 9px 7px;gap:4px;
+  background:#08111C;border-left:1px solid var(--b2);
+  overflow:hidden; /* NEVER scrolls — confirm always visible */
+}
+/* Char row */
+#acn-cr{display:flex;align-items:center;gap:6px;background:var(--p2);border:1px solid var(--b2);border-radius:3px;padding:4px 7px;flex-shrink:0}
+#acn-ico{font-size:20px}
+.acn-cinfo{flex:1;min-width:0}
+#acn-nm{font-size:11.5px;font-weight:bold;color:var(--tl2);line-height:1}
+#acn-sub{font-size:8.5px;color:var(--mt);margin-top:1px}
+.lck-badge{font-size:6.5px;padding:1px 4px;border-radius:2px;background:#1A1400;color:var(--gd);border:1px solid #5A4010;margin-left:3px}
+/* Section label */
+.slbl{font-size:8.5px;letter-spacing:1px;text-transform:uppercase;color:var(--mt);margin-bottom:2px;flex-shrink:0}
+/* 2×2 action grids */
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:3px;flex-shrink:0}
+.ab{display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--b1);border-radius:3px;
+    padding:4px 5px;font-family:inherit;font-size:9.5px;color:var(--tx);
+    cursor:pointer;transition:all .15s;text-align:left;width:100%}
+.ab:hover:not(.ab-dis):not(.ab-lk){background:var(--p2);border-color:var(--tl2);color:var(--tl2)}
+.ab.ab-sel{background:#0C1E28;border-color:var(--tl2);color:var(--tl2)}
+.ab.ab-dis{opacity:.32;cursor:not-allowed;pointer-events:none}
+.ab.ab-lk{border-color:#3A1010!important;color:#5A2020!important;background:#100808!important;cursor:not-allowed!important}
+.ab.ab-sp{border-color:#5A4A7A;color:var(--pu2)}
+.ab.ab-sp:hover{background:#12102A;border-color:#8A70AA;color:#B090D0}
+.ab.ab-itm{border-color:#2A4A3A;color:#80C8A0}
+.ab.ab-itm:hover{background:#0A1A12;border-color:var(--gn2);color:var(--gn2)}
+.ab.ab-itm.ab-sel{background:#0A1A12;border-color:var(--gn2);color:var(--gn2)}
+.abi{font-size:15px;flex-shrink:0}
+.abn{font-size:9.5px;font-weight:bold;color:inherit;line-height:1}
+.abs2{font-size:11px;color:var(--mt);margin-top:1px}
+/* Weapon picker */
+#acn-wep{display:none;flex-direction:column;gap:2px;flex-shrink:0}
+.wb{display:flex;align-items:center;gap:4px;background:var(--p2);border:1px solid var(--b1);border-radius:3px;padding:3px 6px;font-family:inherit;font-size:12px;color:var(--mt);cursor:pointer;transition:all .15s;width:100%}
+.wb:hover{border-color:var(--gd);color:var(--gd)}.wb.ws{border-color:var(--gd);background:#161008;color:var(--gd2)}
+.wi{font-size:13px;flex-shrink:0}.wn{flex:1;font-weight:bold;color:inherit}.wst{font-size:11px;color:var(--mt)}
+/* Target */
+#acn-tgt{display:none;flex-direction:column;gap:2px;flex-shrink:0}
+.to{display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:2px;cursor:pointer;transition:background .15s;border:1px solid transparent}
+.to:hover{background:var(--p2);border-color:var(--b1)}.to.ts{background:#101C1A;border-color:var(--tl2)}.to.td{opacity:.3;pointer-events:none;text-decoration:line-through}
+.tn{font-size:12px;font-weight:bold;flex:1}.tn-b{color:#E08080}.tn-m{color:#D4A040}
+.thb{width:50px;height:4px;background:#040608;border-radius:2px;overflow:hidden;border:1px solid var(--dim)}
+.thf{height:100%;background:linear-gradient(90deg,#8B1A1A,#C83030);transition:width .4s}
+.tv{font-size:11px;color:var(--mt);min-width:30px;text-align:right}
+/* Confirm row — always at bottom (pinned because #acn-body takes flex:1 above) */
+#acn-cfm{display:flex;gap:5px;flex-shrink:0;padding-top:3px}
+#btn-cfm{flex:1;padding:6px;border-radius:3px;background:var(--tl);border:1px solid var(--tl2);color:var(--tl2);font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer;letter-spacing:.5px;transition:all .15s}
+#btn-cfm:hover:not(:disabled){background:#1A6070;color:var(--tx)}
+#btn-cfm:disabled{opacity:.3;cursor:not-allowed}
+#btn-cfm:not(:disabled){animation:cpulse 1.6s ease-in-out infinite}
+@keyframes cpulse{0%,100%{box-shadow:0 0 0 rgba(58,138,154,0)} 50%{box-shadow:0 0 10px rgba(58,138,154,.45)}}
+#btn-skip{padding:6px 9px;border-radius:3px;background:transparent;border:1px solid var(--b2);color:var(--mt);font-family:inherit;font-size:10.5px;cursor:pointer;transition:all .15s}
+#btn-skip:hover{border-color:var(--gd);color:var(--gd)}
+
+/* ═══ ACTION CONSOLE BODY (scrollable options, confirm always pinned) ═══ */
+/* ── First-Combat Hint Banner ── */
+#combat-hint{display:none;align-items:center;gap:6px;background:rgba(10,30,20,.92);border:1px solid var(--tl2);border-radius:3px;padding:5px 8px;font-size:10.5px;color:var(--tl2);flex-shrink:0;animation:hint-pulse 2.4s ease-in-out infinite}
+#combat-hint-close{background:none;border:none;color:var(--mt);cursor:pointer;font-size:11px;padding:0 2px;line-height:1;flex-shrink:0}
+#combat-hint-close:hover{color:var(--tl2)}
+@keyframes hint-pulse{0%,100%{opacity:1}50%{opacity:.6}}
+/* ── Weapon buttons in main grid ── */
+.wbtn{display:flex;align-items:center;gap:5px;background:var(--p2);border:1px solid var(--b1);border-radius:3px;padding:5px 8px;font-family:inherit;font-size:12px;color:var(--tx);cursor:pointer;transition:all .15s;width:100%;text-align:left}
+.wbtn:hover{border-color:var(--gd);color:var(--gd);background:#0F0C04}
+.wbtn.wsel{border-color:var(--gd);background:#161008;color:var(--gd2)}
+.wbtn .wi{font-size:14px;flex-shrink:0}.wbtn .wn{flex:1;font-weight:bold;color:inherit;font-size:10.5px}.wbtn .wst{font-size:9.5px;color:var(--mt)}
+#acn-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+#acn-body::-webkit-scrollbar{width:3px}
+#acn-body::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+
+/* ═══ SPOILS TRAY (persistent loot display in enemy zone) ═══ */
+#spoils-tray{
+  position:absolute;bottom:8px;right:8px;z-index:10;
+  background:rgba(6,8,14,.93);border:1px solid var(--gd);border-radius:4px;
+  padding:5px 9px 6px;min-width:140px;max-width:220px;
+  display:none;flex-direction:column;gap:2px;
+  box-shadow:0 0 16px rgba(200,160,64,.15);
+}
+#spoils-tray.show{display:flex}
+#spoils-hdr{font-size:6.5px;letter-spacing:2px;text-transform:uppercase;color:var(--gd);margin-bottom:3px;border-bottom:1px solid rgba(200,160,64,.25);padding-bottom:3px}
+.sp-chip{display:flex;align-items:center;gap:5px;font-size:8.5px;color:var(--tx);line-height:1.3}
+.sp-chip .sp-ico{font-size:15px;flex-shrink:0}
+#spoils-xp{font-size:11px;color:#A0D0FF;border-top:1px solid var(--b1);padding-top:3px;margin-top:2px;letter-spacing:.3px}
+#spoils-coin{font-size:11px;color:var(--gd2);margin-top:0}
+
+/* ═══ DEFEAT OVERLAY ═══ */
+#def{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:2000}
+#def.show{display:flex;animation:defIn .5s ease-out}
+@keyframes defIn{from{opacity:0} to{opacity:1}}
+#def-box{
+  width:420px;background:#09040A;border:2px solid var(--rd2);border-radius:8px;
+  padding:24px 28px;box-shadow:0 0 70px rgba(192,48,48,.5);
+}
+#def-hdr{font-size:28px;font-weight:bold;color:var(--rd2);text-align:center;letter-spacing:2px;margin-bottom:4px}
+#def-sub{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mt);text-align:center;margin-bottom:16px}
+.def-sec{margin-bottom:12px}
+.def-slbl{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#E06060;border-bottom:1px solid #3A0808;padding-bottom:4px;margin-bottom:6px}
+.def-row{display:flex;align-items:center;justify-content:space-between;padding:3px 0;font-size:9.5px;border-bottom:1px solid #0E0608;color:var(--mt)}
+.def-row .dr-ico{font-size:15px;margin-right:6px}
+.def-lost{color:var(--rd2);font-size:8.5px}
+#def-close{width:100%;padding:9px;border-radius:4px;background:#200808;border:1px solid var(--rd2);color:#E06060;font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer;margin-top:12px;letter-spacing:.5px;transition:all .15s}
+#def-close:hover{background:#3A1010;color:#F08080}
+
+/* ═══ FLOATING FX ═══ */
+.df{position:absolute;font-weight:bold;pointer-events:none;z-index:500;text-shadow:0 2px 6px rgba(0,0,0,.9);white-space:nowrap;animation:fUp 1.3s ease-out forwards}
+@keyframes fUp{0%{opacity:1;transform:translateY(0) scale(1)} 60%{opacity:1;transform:translateY(-36px) scale(1.15)} 100%{opacity:0;transform:translateY(-62px) scale(.8)}}
+.df-dmg{font-size:24px;color:#FF5050}.df-crit{font-size:30px;color:#FFD700}.df-heal{font-size:17px;color:#50E870}.df-miss{font-size:15px;color:#9AA7B0;font-style:italic}
+.df-xp{font-size:16px;color:#A0D0FF}.df-loot{font-size:15px;color:var(--gd)}.df-enter{font-size:17px;color:var(--rd2)}
+
+/* ═══ REINFORCEMENT BANNER ═══ */
+#rei{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:1000;pointer-events:none;opacity:0;transition:opacity .3s}
+#rei.show{opacity:1}
+#rei-box{background:#0C0808;border:2px solid var(--rd2);border-radius:6px;padding:18px 36px;text-align:center;box-shadow:0 0 50px rgba(192,48,48,.6)}
+#rei.show #rei-box{animation:bpop .5s ease-out forwards}
+@keyframes bpop{from{transform:scale(.8)} to{transform:scale(1)}}
+#rei-lbl{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#E06060;margin-bottom:4px}
+#rei-nm{font-size:26px;font-weight:bold;color:var(--tx)}
+#rei-sub{font-size:12px;color:var(--mt);margin-top:5px}
+
+/* ═══ VICTORY OVERLAY ═══ */
+#vic{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:2000}
+#vic.show{display:flex;animation:vicIn .5s ease-out}
+@keyframes vicIn{from{opacity:0;transform:scale(.92)} to{opacity:1;transform:scale(1)}}
+#vic-box{
+  width:460px;background:linear-gradient(160deg,#070F10,#060C14);
+  border:2px solid var(--gd);border-radius:8px;
+  padding:28px 32px;
+  box-shadow:0 0 80px rgba(200,160,64,.35),inset 0 0 40px rgba(200,160,64,.04);
+}
+#vic-crown{font-size:38px;text-align:center;margin-bottom:4px;animation:crownPop .6s .1s ease-out both}
+@keyframes crownPop{from{transform:scale(0) rotate(-15deg);opacity:0} 70%{transform:scale(1.2) rotate(4deg)} to{transform:scale(1) rotate(0);opacity:1}}
+#vic-hdr{font-size:34px;font-weight:bold;color:var(--gd2);text-align:center;letter-spacing:4px;margin-bottom:4px;
+  text-shadow:0 0 30px rgba(240,192,48,.6)}
+#vic-sub{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--tl2);text-align:center;margin-bottom:6px}
+#vic-quote{font-size:14px;color:var(--mt);text-align:center;font-style:italic;margin-bottom:18px;padding:0 12px;border-top:1px solid var(--b1);padding-top:10px}
+.vic-sec{margin-bottom:14px}
+.vic-slbl{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gd);border-bottom:1px solid rgba(200,160,64,.2);padding-bottom:5px;margin-bottom:7px}
+.vic-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0;font-size:10.5px;border-bottom:1px solid #0C1220}
+.vic-row .vr-ico{font-size:17px;margin-right:7px}
+.vic-xprow{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:var(--st2)}
+.vic-xprow .vxp{color:#80C8FF;font-weight:bold}
+#vic-close{width:100%;padding:11px;border-radius:4px;background:linear-gradient(90deg,#0A2A18,#0C2010);border:1px solid var(--gd);
+  color:var(--gd2);font-family:inherit;font-size:15px;font-weight:bold;cursor:pointer;margin-top:14px;letter-spacing:1px;transition:all .2s}
+#vic-close:hover{background:linear-gradient(90deg,#142A1A,#102818);box-shadow:0 0 16px rgba(200,160,64,.25);color:var(--tx)}
+</style>
+</head>
+<body>
+<!-- ══ PRE-FIGHT INTRO ══ -->
+<div id="intro">
+  <div id="intro-inner">
+    <button onclick="window.location.href='index.html'" title="Back to Dashboard"
+      style="position:absolute;top:14px;right:16px;background:transparent;border:1px solid var(--b2);
+             border-radius:3px;color:var(--mt);font-size:17px;width:28px;height:28px;cursor:pointer;
+             display:flex;align-items:center;justify-content:center;font-family:inherit;
+             transition:all .2s"
+      onmouseover="this.style.borderColor='var(--rd2)';this.style.color='var(--rd2)'"
+      onmouseout="this.style.borderColor='var(--b2)';this.style.color='var(--mt)'">✕</button>
+    <div id="intro-badge">Forum District · Via Obscura · Rome, 80 AD</div>
+    <div id="intro-hl">AMBUSH</div>
+    <div id="intro-faction">Glass Wives Enforcers</div>
+    <div id="intro-split">
+      <div id="intro-narrative">
+        <p>You ducked into Via Obscura for a shortcut home. You should have known better. Three shadows peeled off the walls the moment your sandals hit the cobblestone.</p>
+        <p>The Glass Wives don't send invitations. <strong style="color:var(--tx)">Tarro the Collector</strong> — debt handler, bone-breaker, loyal dog of the Lady — stands at the alley mouth with two of his people. He says you owe the Lady a debt. Tonight, he intends to collect it in blood.</p>
+        <p>The alley is sealed. No exit behind you. It ends here.</p>
+        <p class="intro-hint">⚠ Tarro's eyes flick once to the far end of the alley. He never operates without a third layer of backup — someone else is watching from the dark. Don't let your guard down even if his people start to fall.</p>
+      </div>
+      <div id="intro-enemies">
+        <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mt);margin-bottom:6px">Known Threats</div>
+        <div class="ie-card">
+          <div class="ie-port">🗡</div>
+          <div class="ie-info">
+            <div class="ie-name">Renna "Silk-Knife"</div>
+            <div class="ie-title">Glass Wives Enforcer</div>
+            <div class="ie-lv">Lv. 6 · Normal</div>
+          </div>
+        </div>
+        <div class="ie-card ie-boss">
+          <div class="ie-port">💀</div>
+          <div class="ie-info">
+            <div class="ie-name">Tarro the Collector</div>
+            <div class="ie-title">MB07 · Debt Handler</div>
+            <div class="ie-lv">Lv. 8 · Mini-Boss</div>
+          </div>
+        </div>
+        <div class="ie-card ie-unk">
+          <div class="ie-port">❓</div>
+          <div class="ie-info">
+            <div class="ie-name">??? — Watching</div>
+            <div class="ie-title">Unknown · Concealed</div>
+            <div class="ie-lv">??? · Hidden threat</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="intro-footer">
+      <button id="intro-btn" onclick="startCombat()">⚔ Enter Combat</button>
+      <span id="intro-tip">You cannot flee — this fight was chosen for you.</span>
+    </div>
+  </div>
+</div>
+
+<div id="cw"><div id="cm">
+
+  <!-- HEADER -->
+  <div id="hdr">
+    <div class="fl fa" style="gap:8px"><button onclick="window.location.href='index.html'" style="background:#080C14;border:1px solid #2A3854;border-radius:3px;padding:3px 10px;font-size:13px;color:#5A6A85;cursor:pointer;font-family:inherit;letter-spacing:1px">← DASHBOARD</button><div class="hl"><div class="hl-loc" id="hdr-loc"></div><div class="hl-ttl" id="hdr-ttl"></div></div></div>
+    <div class="hc fl fa" style="gap:6px"><span class="tplbl">INITIATIVE</span><div id="tpips"></div></div>
+    <div class="hr">
+      <div class="rb"><div class="rl">ROUND</div><div class="rv" id="rnum">1</div></div>
+      <button id="flee-btn" onclick="tryFlee()"></button>
+    </div>
+  </div>
+
+  <!-- ENEMY ZONE -->
+  <div id="ez">
+    <!-- Persistent Spoils Tray — visible mid-battle after first kill -->
+    <div id="spoils-tray">
+      <div id="spoils-hdr">⚔ Spoils So Far</div>
+      <div id="spoils-items"></div>
+    </div>
+  </div>
+
+  <!-- LOG STRIP -->
+  <div id="ls">
+    <div id="lsh"><span>Combat Log</span><span id="lrnd" class="mt" style="font-size:10px">Round 1</span></div>
+    <div id="cl"></div>
+  </div>
+
+  <!-- BOTTOM ZONE -->
+  <div id="bz">
+    <div id="ps"></div>
+    <div id="acn">
+      <!-- Char row -->
+      <div id="acn-cr">
+        <div id="acn-ico">⚔</div>
+        <div class="acn-cinfo">
+          <div id="acn-nm">Select a character</div>
+          <div id="acn-sub">Click a party member to act</div>
+        </div>
+      </div>
+      <!-- Scrollable options body — confirm ALWAYS stays below this -->
+      <div id="acn-body">
+        <!-- First-Combat Hint Banner -->
+        <div id="combat-hint" style="display:none">
+          <span id="combat-hint-txt">👇 Tap a weapon · pick a target · hit Confirm →</span>
+          <button id="combat-hint-close" onclick="dismissCombatHint()" title="Got it">✕</button>
+        </div>
+        <!-- Attack / Weapons (direct weapon list — no intermediate type step) -->
+        <div id="acn-atk" style="display:none">
+          <div class="slbl" id="acn-atk-lbl">Attack</div>
+          <div id="atk-grid"></div>
+        </div>
+        <!-- Items -->
+        <div id="acn-itm" style="display:none">
+          <div class="slbl">Items & Specials</div>
+          <div class="agrid" id="itm-grid"></div>
+        </div>
+        <!-- Other: defend + flee (single row) -->
+        <div id="acn-oth" style="display:none">
+          <div class="agrid">
+            <button class="ab" id="ab-defend" onclick="chooseAct('defend')">
+              <span class="abi">🛡</span><div><div class="abn">Defend</div></div>
+            </button>
+            <button class="ab" id="ab-flee-act" onclick="tryFlee()"></button>
+            <button class="ab" id="ab-coin" onclick="chooseAct('coin')" style="display:none" title="Once per fight: your next attack cannot miss and is a critical hit">
+              <span class="abi">🪙</span><div><div class="abn">Black-Gold Coin</div><div class="abs2">next hit crits · once</div></div>
+            </button>
+          </div>
+        </div>
+        <!-- Weapon picker -->
+        <div id="acn-wep" style="display:none"></div>
+        <!-- Target -->
+        <div id="acn-tgt" style="display:none"></div>
+      </div><!-- /acn-body -->
+      <!-- Confirm — ALWAYS VISIBLE, outside scroll body -->
+      <div id="acn-cfm">
+        <button id="btn-skip" onclick="skipTurn()">⏸ Skip</button>
+        <button id="btn-cfm" onclick="confirmAction()" disabled>Confirm →</button>
+      </div>
+    </div>
+  </div>
+
+</div></div><!-- /cm /cw -->
+
+<!-- Reinforcement Banner -->
+<div id="rei">
+  <div id="rei-box">
+    <div id="rei-lbl">⚔ Reinforcement Arrives</div>
+    <div id="rei-nm">Marro the Fist</div>
+    <div id="rei-sub">The hidden handler steps from the shadows...</div>
+  </div>
+</div>
+
+<!-- Defeat Overlay -->
+<div id="def">
+  <div id="def-box">
+    <div id="def-hdr">☠ DEFEATED</div>
+    <div id="def-sub">Your crew has been broken</div>
+    <div id="def-content"></div>
+    <button id="def-close" onclick="closeDefeat()">Retreat to Clinic →</button>
+  </div>
+</div>
+
+<!-- Victory Overlay -->
+<div id="vic">
+  <div id="vic-box">
+    <div id="vic-crown">🏆</div>
+    <div id="vic-hdr">VICTORY</div>
+    <div id="vic-sub">All enemies defeated</div>
+    <div id="vic-quote">"The streets remember who walks away."</div>
+    <div id="vic-content"></div>
+    <button id="vic-close" onclick="closeVictory()">⚔ Return to Map</button>
+  </div>
+</div>
+
+<script>
+// ── Sound Effects (Web Audio API — no files needed) ──────────────────────
+const SFX = (() => {
+  // All sounds are synthesized here (no audio files). Times are in seconds from "now".
+  let ctx = null, master = null, noiseBuf = null;
+  let muted = false;
+  try { muted = localStorage.getItem('sfx_muted') === '1'; } catch(e) {}
+  const ac = () => {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = ctx.createDynamicsCompressor();      // keeps stacked sounds from clipping
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
+      master.connect(comp); comp.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+  // A pitched sound with a quick attack and a smooth fade. freqEnd bends the pitch.
+  function tone(freq, type, dur, vol, freqEnd, at) {
+    try {
+      const c = ac(), t = c.currentTime + (at || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol || 0.2, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    } catch(e) {}
+  }
+  // Filtered noise (whooshes, cracks, clanks). f0 -> f1 sweeps the filter.
+  function noise(dur, vol, ftype, f0, f1, at) {
+    try {
+      const c = ac(), t = c.currentTime + (at || 0);
+      if (!noiseBuf) {
+        noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      const flt = c.createBiquadFilter(); flt.type = ftype || 'bandpass'; flt.Q.value = 1.2;
+      flt.frequency.setValueAtTime(f0 || 1000, t);
+      if (f1) flt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol || 0.15, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(master); src.start(t); src.stop(t + dur + 0.05);
+    } catch(e) {}
+  }
+  // A bell: a sine plus a higher overtone, ringing out.
+  const bell = (f, dur, vol, at) => { tone(f, 'sine', dur, vol, 0, at); tone(f * 2.76, 'sine', dur * 0.6, (vol || 0.1) * 0.45, 0, at); };
+
+  // ── Weapon strikes: each kind of weapon sounds different ──
+  const strikes = {
+    slash()  { noise(0.18, 0.2, 'bandpass', 1400, 5200); tone(1900, 'square', 0.07, 0.05, 1100, 0.05); tone(130, 'sine', 0.12, 0.2, 60, 0.06); },
+    blunt()  { tone(100, 'sine', 0.24, 0.42, 42); noise(0.08, 0.3, 'lowpass', 600); tone(230, 'triangle', 0.09, 0.14, 110); },
+    ranged() { tone(720, 'triangle', 0.13, 0.12, 170); noise(0.16, 0.1, 'highpass', 4200, 1600); tone(90, 'sine', 0.1, 0.22, 48, 0.13); },
+    sneak()  { noise(0.06, 0.15, 'highpass', 6500); tone(1500, 'sine', 0.05, 0.07, 700); tone(150, 'sine', 0.09, 0.16, 70, 0.03); },
+  };
+
+  const api = {
+    // Which sound a weapon makes, from its type and description ("1d6 · Blunt" etc.)
+    strike(weapon, crit) {
+      const sub = (weapon && weapon.sub) || '', t = (weapon && weapon.atkType) || 'melee';
+      const kind = /blunt/i.test(sub) ? 'blunt' : t === 'ranged' ? 'ranged' : t === 'sneak' ? 'sneak' : 'slash';
+      (strikes[kind] || strikes.slash)();
+      if (crit) api.crit();
+    },
+    crit()    { tone(60, 'sine', 0.45, 0.42, 34); bell(1318, 0.55, 0.13); bell(1976, 0.5, 0.09, 0.05); noise(0.12, 0.2, 'highpass', 5000, 2000); },
+    miss()    { noise(0.24, 0.13, 'bandpass', 3200, 700); },
+    block()   { tone(900, 'square', 0.05, 0.1, 700); tone(1350, 'square', 0.07, 0.07, 1000, 0.02); noise(0.09, 0.18, 'bandpass', 2600); tone(180, 'sine', 0.12, 0.2, 100); },
+    hurt(crit){ tone(150, 'sawtooth', 0.17, 0.26, 70); noise(0.13, 0.2, 'bandpass', 520); if (crit) tone(55, 'sine', 0.4, 0.4, 34); },
+    // kept for older calls
+    hit()     { strikes.slash(); },
+    damage()  { api.hurt(false); },
+    defend()  { tone(500, 'triangle', 0.09, 0.14, 720); tone(760, 'triangle', 0.12, 0.13, 1000, 0.07); noise(0.1, 0.06, 'bandpass', 2000, 3500, 0.05); },
+    death()   { tone(320, 'sawtooth', 0.7, 0.22, 52); noise(0.2, 0.14, 'lowpass', 300, 120, 0.08); tone(70, 'sine', 0.5, 0.3, 38, 0.1); },
+    allyFall(){ [440, 370, 311, 220].forEach((f, i) => tone(f, 'triangle', 0.3, 0.14, f * 0.97, i * 0.14)); tone(70, 'sine', 0.5, 0.3, 36, 0.4); },
+    heal()    { tone(260, 'sine', 0.5, 0.14, 580); tone(520, 'sine', 0.38, 0.1, 820, 0.08); bell(1568, 0.5, 0.05, 0.2); },
+    fire()    { noise(0.55, 0.28, 'bandpass', 1000, 380); tone(110, 'sawtooth', 0.45, 0.12, 62);
+                for (let i = 0; i < 7; i++) noise(0.04, 0.12, 'highpass', 3000 + Math.random() * 3000, 0, 0.1 + Math.random() * 0.5); },
+    poison()  { tone(300, 'sine', 0.55, 0.09, 110); [0, 0.11, 0.24].forEach((d, i) => tone(380 + i * 120, 'sine', 0.07, 0.09, 0, d)); },
+    coinSurge(){ [784, 988, 1175, 1568].forEach((f, i) => bell(f, 0.6, 0.11, i * 0.075)); tone(80, 'sine', 0.7, 0.22, 170); noise(0.5, 0.05, 'highpass', 6000, 9000, 0.1); },
+    coinDrop(){ bell(1568, 0.28, 0.08); bell(2093, 0.32, 0.07, 0.06); },
+    phase()   { tone(70, 'sawtooth', 1.0, 0.3, 42); tone(72, 'square', 1.0, 0.1, 45); noise(0.9, 0.14, 'lowpass', 200, 1400); tone(233, 'sawtooth', 0.5, 0.11, 208, 0.12); },
+    horn()    { tone(147, 'sawtooth', 0.55, 0.15, 150); tone(110, 'sawtooth', 0.9, 0.17, 108, 0.38); },
+    round()   { tone(82, 'sine', 0.13, 0.2, 50); tone(82, 'sine', 0.13, 0.13, 50, 0.17); },
+    battleStart() { tone(65, 'sine', 0.45, 0.42, 42); tone(65, 'sine', 0.45, 0.32, 42, 0.38); tone(131, 'sawtooth', 0.7, 0.1, 128, 0.7); },
+    select()  { tone(920, 'square', 0.03, 0.035); },
+    confirm() { tone(520, 'triangle', 0.07, 0.1, 800); },
+    flee()    { noise(0.3, 0.14, 'highpass', 3200, 1500); tone(190, 'sine', 0.24, 0.1, 440); },
+    fleeFail(){ tone(160, 'sawtooth', 0.26, 0.15, 105); tone(150, 'sawtooth', 0.28, 0.15, 95, 0.2); },
+    victory() { [523, 659, 784, 1047].forEach((f, i) => { tone(f, 'triangle', i === 3 ? 0.9 : 0.25, 0.17, 0, i * 0.12); bell(f * 2, 0.5, 0.04, i * 0.12); });
+                [523, 659, 784].forEach(f => tone(f, 'sine', 0.9, 0.07, 0, 0.5)); },
+    defeat()  { [392, 370, 311, 262].forEach((f, i) => tone(f, 'sawtooth', 0.45, 0.1, f * 0.96, i * 0.26)); tone(55, 'sine', 1.1, 0.4, 32, 0.5); },
+    // ── mute control ──
+    toggleMute() {
+      muted = !muted;
+      try { localStorage.setItem('sfx_muted', muted ? '1' : '0'); } catch(e) {}
+      if (master) master.gain.value = muted ? 0 : 0.9;
+      const b = document.getElementById('sfx-btn'); if (b) b.textContent = muted ? '🔇' : '🔊';
+      if (!muted) api.confirm();
+    },
+    isMuted: () => muted,
+  };
+  return api;
+})();
+
+// ══════════════════════ ENCOUNTER ══════════════════════
+const ENC = {
+  location:'Arelas', title:'STREET ENCOUNTER',
+  canFlee:true, fleeLock:null, areaName:'Unknown', missionId:null
+};
+
+// ══════════════════════ DATA ══════════════════════
+// ALLIES is built dynamically from DB in loadCombatData() so that:
+//  - Charles's stats reflect the live save file (level, hp, equipped weapon)
+//  - Active, non-assigned crew members are added automatically
+//  - Crew assigned to businesses or otherwise unavailable are excluded
+// At level 1–2 (0 crew slots) Charles always fights alone.
+const ALLIES = [];
+
+// Returns <img> HTML for Charles's portrait matching the level-based image from the main Character tab
+function charlesPortrait(lv) {
+  const src = lv >= 13 ? 'images/Charleslvl10.png'
+            : lv >= 7  ? 'images/Charleslvl5.png'
+            : lv >= 3  ? 'images/Charleslvl2.png'
+                       : 'images/Charleslvl1.png';
+  return `<img src="${src}" class="ap-portrait" alt="Charles">`;
+}
+
+// Default Charles entry (overwritten by loadCombatData when window.arelas is available)
+function defaultCharles() {
+  return {
+    id:'charles', type:'player', name:'Charles', title:'Street Orphan of Arelas',
+    level:1, hp:50, maxHp:50, sta:30, maxSta:30,
+    atk:8, def:5, spd:8, lck:5,
+    portrait: charlesPortrait(1),
+    portraitTxt: '🧑', // emoji fallback for action console / victory screen
+    lckTier:"Beginner's Luck",
+    status:[], dead:false, stunned:false, queuedAction:null,
+    weapons:[
+      {id:'unarmed', ico:'👊', name:'Unarmed', sub:'1d4 · Blunt', atkType:'melee'},
+    ],
+    items:[],
+  };
+}
+
+// Build a crew ally entry from saveData crew + roster definition
+function buildCrewAlly(saveEntry, rosterDef) {
+  const atk = rosterDef.atk || 8;
+  const def = rosterDef.def || 4;
+  const lv  = saveEntry.level || 1;
+  const hp  = Math.round(30 + lv * 5 + def * 2);
+  const sta = Math.round(20 + lv * 3);
+  const roleWeaponMap = {
+    'Enforcer':    [{id:'fist', ico:'👊', name:'Heavy Fist',  sub:`1d6+${Math.floor(atk/3)} · Blunt`, atkType:'melee'}],
+    'Infiltrator': [{id:'shiv', ico:'🔪', name:'Shiv',        sub:`1d4+${Math.floor(atk/4)} · Sneak`, atkType:'sneak'}],
+    'Guard':       [{id:'club', ico:'🪓', name:'Club',        sub:`1d6+${Math.floor(atk/3)} · Blunt`, atkType:'melee'}],
+    'Medic':       [{id:'fist', ico:'👊', name:'Unarmed',     sub:'1d4 · Blunt',                      atkType:'melee'}],
+    'Informant':   [{id:'shiv', ico:'🔪', name:'Blade',       sub:`1d4+${Math.floor(atk/4)} · Slash`, atkType:'sneak'}],
+    'Street Runner':[{id:'fist', ico:'👊', name:'Unarmed',   sub:'1d4 · Blunt',                       atkType:'melee'}],
+    'Muscle':      [{id:'club', ico:'🪓', name:'Heavy Club',  sub:`1d8+${Math.floor(atk/3)} · Blunt`, atkType:'melee'}],
+    'Blade-for-Hire':[{id:'sword', ico:'⚔', name:'Blade',   sub:`1d8+${Math.floor(atk/3)} · Slash`,  atkType:'melee'}],
+    'Scout':       [{id:'bow',  ico:'🏹', name:'Shortbow',    sub:`1d6+${Math.floor(atk/4)} · Ranged`,atkType:'ranged'}],
+    'Fixer':       [{id:'shiv', ico:'🔪', name:'Holdout Blade',sub:`1d4+1 · Sneak`,                   atkType:'sneak'}],
+  };
+  const roleItems = {
+    'Medic': [{id:'wrap', ico:'🩹', name:'Bandage Wrap', sub:'+12 HP · Self', type:'heal', count:2, target:'self'}],
+  };
+  const rolePortrait = {
+    'Enforcer':'💪','Infiltrator':'🌑','Guard':'🛡','Medic':'💊',
+    'Informant':'👁','Street Runner':'🏃','Muscle':'🦾','Blade-for-Hire':'⚔',
+    'Scout':'🏹','Fixer':'🔧',
+  };
+  return {
+    id: saveEntry.id,
+    type: 'crew',
+    name: saveEntry.name,
+    title: rosterDef.role + ', Crew',
+    level: lv,
+    atk, def, spd: rosterDef.spd || 8, lck: rosterDef.lck || 5,
+    hp, maxHp: hp,
+    sta, maxSta: sta,
+    portrait: rolePortrait[rosterDef.role] || '👤',
+    status: [], dead: false, stunned: false, queuedAction: null,
+    weapons: roleWeaponMap[rosterDef.role] || [{id:'fist', ico:'👊', name:'Unarmed', sub:'1d4 · Blunt', atkType:'melee'}],
+    items:   roleItems[rosterDef.role] || [],
+  };
+}
+
+let ENEMIES = []; // populated dynamically from game_data.json
+const LAID_UP = [];   // crew who can't fight today (knocked out earlier)
+// Fight setup — filled in from the main process by loadCombatData(); these are only fallbacks.
+let SETUP = { area:'Bone Alley', difficulty:'Medium', playerLevel:1, missionId:null, missionTitle:null };
+// ══════════════════════ STATE ══════════════════════
+const S = {
+  round:1, turnIdx:0,
+  activeAllyId:null,
+  selAction:null,       // 'attack'|'item'|'defend'
+  selAtkType:null,      // 'melee'|'sneak'|'ranged'|'heavy'
+  selItemId:null,
+  selWeaponId:null, selWeaponIco:'⚔',
+  selTargetId:null,
+  // Persists between turns (keyed by ally id so multi-ally fights don't clobber each other):
+  lastActions:{},       // { [allyId]: { action, atkType, weaponId, weaponIco, itemId, targetId } }
+  // Session accumulators:
+  firstDeath:false,
+  resolving:false,      // true while a round is playing out (blocks input)
+  over:false,           // true once the fight has ended
+  coinUsed:false,       // Black-Gold Coin: once per fight
+  order:[],
+  lootCollected:[],
+  totalCoin:0,
+  totalXP:0,
+};
+
+// ══════════════════════ INIT ══════════════════════
+
+// ══════════════════════ DYNAMIC ENCOUNTER LOADER ══════════════════════
+
+const PORTRAIT_MAP = [
+  [['rat','beast','dog','wolf','hound'],    '🐀'],
+  [['guard','watch','soldier','patrol'],    '🛡'],
+  [['knife','silk','blade','dirk','shiv'],  '🗡'],
+  [['thug','mugger','brawler','fist'],      '👊'],
+  [['archer','crossbow','bolt'],            '🏹'],
+  [['priest','mage','witch','ink','relic'], '🔮'],
+  [['collector','chain','handler','debt'],  '💀'],
+  [['assassin','shadow','ghost','wraith'],  '🌑'],
+  [['beast','giant','brute','crusher'],     '🦁'],
+];
+function getPortrait(name) {
+  const n = name.toLowerCase();
+  for (const [keys, ico] of PORTRAIT_MAP) {
+    if (keys.some(k => n.includes(k))) return ico;
+  }
+  return '⚔';
+}
+
+// scaleToPlayer: pass true for random area encounters (stats scaled to difficulty)
+//                pass false for hand-crafted mission encounters (fixed stats)
+function parseEnemyComp(enc, scaleToPlayer = true) {
+  const enemies = [];
+  const comp = enc.enemy_comp || '';
+  const regex = /(\d+)x\s+([^(]+?)\s*\(HP\s+(\d+)(?:\s+ea)?,?\s*ATK\s+(\d+),?\s*DEF\s+(\d+),?\s*SPD\s+(\d+)\)/gi;
+  let m;
+  while ((m = regex.exec(comp)) !== null) {
+    const count = parseInt(m[1]);
+    const name  = m[2].trim();
+    const hp    = parseInt(m[3]);
+    const atk   = parseInt(m[4]);
+    const defn  = parseInt(m[5]);
+    const spdn  = parseInt(m[6]);
+    for (let i = 0; i < count; i++) {
+      enemies.push(makeEnemy(name, hp, atk, enc, enemies.length, count, scaleToPlayer, defn, spdn));
+    }
+  }
+  if (enemies.length === 0) {
+    enemies.push(makeEnemy(enc.encounter, enc.total_hp||30, enc.avg_atk||6, enc, 0, 1, scaleToPlayer));
+  }
+  return enemies;
+}
+
+// ── Difficulty-based enemy scaling ──────────────────────────────────────────
+// Computes appropriate HP + ATK for a given player level and area difficulty.
+// The "level" shown on enemy cards and used for damage (enemyAct: d6+level)
+// is derived from the returned ATK value, keeping the existing damage formula intact.
+function scaledStatsForDifficulty(playerLevel, difficulty) {
+  // Base stats grow linearly with player level — mirrors Charles's progression
+  const baseHP  = 25 + playerLevel * 8;  // lv1→33  lv3→49  lv5→65  lv10→105
+  const baseATK =  4 + playerLevel * 2;  // lv1→6   lv3→10  lv5→14  lv10→24
+  const mults = {
+    Beginner : 0.55,   // clearly easier — good for grinding
+    Easy     : 0.78,   // a step below player strength
+    Medium   : 1.05,   // roughly matched — a real fight
+    Hard     : 1.40,   // noticeable danger
+    Dangerous: 1.70,   // very rough
+    Elite    : 2.10,   // boss-tier
+  };
+  const m = mults[difficulty] || 1.0;
+  return {
+    hp:  Math.max(8,  Math.round(baseHP  * m)),
+    atk: Math.max(2,  Math.round(baseATK * m)),
+  };
+}
+
+// scaleToPlayer=true for random area encounters, false for hand-crafted mission fights
+function makeEnemy(name, hp, atk, enc, idx, total, scaleToPlayer = true, defn, spdn) {
+  if (scaleToPlayer) {
+    const tgt  = scaledStatsForDifficulty(SETUP.playerLevel, SETUP.difficulty);
+    hp  = tgt.hp;
+    atk = tgt.atk;
+    defn = Math.round(atk * 0.5);   // scaled enemies get DEF in proportion to their ATK
+  }
+  const isHigh  = enc.danger === 'High';
+  const sta     = Math.max(20, Math.floor(hp * 0.6));
+  const perXp   = Math.round((enc.xp_reward   || 20) / total);
+  const perCoin = Math.round((enc.reward_copper|| 5)  / total);
+  return {
+    id: 'e' + idx,
+    type: isHigh && idx === 0 ? 'miniboss' : 'normal',
+    name: total > 1 ? name + (idx > 0 ? ' #' + (idx + 1) : '') : name,
+    title: enc.encounter,
+    level: Math.max(1, atk),   // shown on the card
+    atk, def: isNaN(defn) ? Math.round(atk * 0.5) : defn,
+    spd: isNaN(spdn) ? 7 : spdn, lck: 3,
+    hp, maxHp: hp,
+    sta, maxSta: sta,
+    portrait: getPortrait(name),
+    faction: '—',
+    status: [], gear: [],
+    phases: null, dead: false, hidden: false,
+    loot: {
+      xp: perXp,
+      coin: [Math.max(1, perCoin - 2), perCoin + 5],
+      drops: []
+    }
+  };
+}
+
+function renderIntroEnemies(enemies, enc) {
+  // Update ENC header (title/canFlee already set by loadCombatData before this call)
+  ENC.location = ENC.areaName + ' · Arelas';
+  if (!ENC.title) ENC.title = enc.encounter.toUpperCase(); // fallback only
+  if (ENC.canFlee === undefined) ENC.canFlee = enc.danger !== 'High';
+  ENC.fleeLock = ENC.canFlee ? null : (enc.danger === 'High' ? 'Cannot flee — cornered' : 'Cannot flee — mission objective');
+  document.getElementById('hdr-loc').textContent = ENC.location;
+  document.getElementById('hdr-ttl').textContent = ENC.title;
+  const badge = document.getElementById('intro-badge');
+  if (badge) badge.textContent = ENC.areaName + ' · Arelas Chronicles';
+
+  // Narrative
+  const dangerColor = enc.danger === 'High' ? 'var(--rd2)' : enc.danger === 'Medium' ? 'var(--gd)' : 'var(--gn2)';
+  const combatantLine = enemies.length > 1
+    ? `<span style="color:var(--st2)">${enemies.length} combatants.</span>`
+    : `<span style="color:var(--st2)">Single combatant.</span>`;
+  const rufusInParty = ALLIES.some(a => a.id === 'rufus' && !a.dead);
+  const partyLine = rufusInParty
+    ? `Charles and Rufus move through <strong style="color:var(--tx)">${ENC.areaName}</strong>.`
+    : `You move through <strong style="color:var(--tx)">${ENC.areaName}</strong>.`;
+  document.getElementById('intro-narrative').innerHTML = `
+    <p style="margin-bottom:10px">
+      ${partyLine}
+      In Arelas, trouble finds you before you find it.
+    </p>
+    <p style="margin-bottom:6px">
+      <span style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mt)">ENCOUNTER</span><br>
+      <strong style="color:var(--tx);font-size:17px">${enc.encounter}</strong>
+    </p>
+    <div style="display:flex;gap:16px;margin-bottom:10px;font-size:13px">
+      <div><span style="color:var(--mt)">Threat</span><br><span style="color:${dangerColor};font-weight:bold">${enc.danger}</span></div>
+      <div><span style="color:var(--mt)">Combatants</span><br><span style="color:var(--tx);font-weight:bold">${enemies.length}</span></div>
+      <div><span style="color:var(--mt)">XP Reward</span><br><span style="color:var(--gd);font-weight:bold">${enc.xp_reward || '?'}</span></div>
+      <div><span style="color:var(--mt)">Coin</span><br><span style="color:var(--gd2);font-weight:bold">${enc.reward_copper || '?'}g</span></div>
+    </div>
+    ${enc.notes ? `<p class="intro-hint" style="margin-top:6px">⚠ ${enc.notes}</p>` : ''}
+  `;
+
+  // Enemy cards
+  const box = document.getElementById('intro-enemies');
+  box.innerHTML = '<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mt);margin-bottom:6px">Known Threats</div>';
+  enemies.forEach(e => {
+    const cls = e.type === 'miniboss' ? 'ie-card ie-boss' : 'ie-card';
+    box.innerHTML += `<div class="${cls}">
+      <div class="ie-port">${e.portrait}</div>
+      <div class="ie-info">
+        <div class="ie-name">${e.name}</div>
+        <div class="ie-title">${e.title}</div>
+        <div class="ie-lv">Lv.${e.level} · HP ${e.maxHp} · ${e.type === 'miniboss' ? 'Mini-Boss' : 'Normal'}</div>
+      </div>
+    </div>`;
+  });
+
+  // Flee tip
+  const tip = document.getElementById('intro-tip');
+  if (tip) tip.textContent = ENC.canFlee ? 'You can attempt to flee if things go badly.' : 'You cannot flee — fight your way through.';
+
+  // Enable button
+  const btn = document.getElementById('intro-btn');
+  btn.disabled = false;
+  btn.textContent = '⚔ Enter Combat';
+}
+
+// ── Mission-specific deterministic encounters ─────────────────────────────
+// Keyed by mission ID. Enemies are FIXED per mission — same fight every time
+// until the mission is completed (won). On death/retry the same roster appears.
+const MISSION_ENCOUNTERS = {
+  // ── Level 1 starter combat missions ──────────────────────────────────────
+  'm-sewer-rats': {
+    encounter: "Rat Infestation",
+    area: "Tanners' Quarter Drain",
+    danger: 'Low',
+    xp_reward: 55,
+    reward_copper: 20,
+    notes: "A writhing nest of sewer rats — foul and fast. Stomp them before they swarm.",
+    enemy_comp: "3x Sewer Rat (HP 12, ATK 3, DEF 0, SPD 5)"
+  },
+  'm-bully-corner': {
+    encounter: "Corner Tribute",
+    area: 'Ashgate Corner Post',
+    danger: 'Low',
+    xp_reward: 70,
+    reward_copper: 30,
+    notes: "Vek and his lackey run a shakedown on the corner. Chase them off — permanently.",
+    enemy_comp: "1x Street Bully Vek (HP 28, ATK 6, DEF 2, SPD 4) 1x Corner Lackey (HP 18, ATK 4, DEF 1, SPD 5)"
+  },
+
+  // ── Orphanage — Chapter I combat missions ────────────────────────────────
+  'm-rat-patrol': {
+    encounter: "Cellar Rats",
+    area: 'Orphanage Cellar',
+    danger: 'Low',
+    xp_reward: 30,
+    reward_copper: 8,
+    notes: "The cellar is dark and the rats are fat and mean. Watch your ankles — they move fast in the corners.",
+    enemy_comp: "2x Cellar Rat (HP 10, ATK 2, DEF 0, SPD 6) 1x Fat Nest Rat (HP 18, ATK 4, DEF 0, SPD 4)"
+  },
+  'm-bully-toll': {
+    encounter: "Bully's Toll",
+    area: 'Orphanage Gate',
+    danger: 'Low',
+    xp_reward: 50,
+    reward_copper: 12,
+    notes: "Darro's been running this corner for months. He's got two boys with him and a mean streak. First real fight — win it clean.",
+    enemy_comp: "1x Darro (HP 22, ATK 5, DEF 1, SPD 4) 2x Gate Bully (HP 15, ATK 3, DEF 0, SPD 5)"
+  },
+  'm-rufus-trouble': {
+    encounter: "Three Against Two",
+    area: 'Orphanage Gate',
+    danger: 'Medium',
+    xp_reward: 70,
+    reward_copper: 20,
+    notes: "Three older boys and a grudge. Rufus started it but you're finishing it. Watch the one on the right — he fights dirty.",
+    enemy_comp: "1x Gang Leader (HP 28, ATK 7, DEF 2, SPD 5) 2x Street Kid (HP 16, ATK 4, DEF 0, SPD 6)"
+  },
+  'm-night-watch': {
+    encounter: "The Thief in the Dark",
+    area: 'Orphanage Stores',
+    danger: 'Low',
+    xp_reward: 80,
+    reward_copper: 20,
+    notes: "Not a rat this time — a boy, older, from outside the walls. Hungry and desperate. You still have to stop him.",
+    enemy_comp: "1x Alley Thief (HP 24, ATK 5, DEF 1, SPD 7)"
+  },
+
+  // ── High-tier combat missions ─────────────────────────────────────────────
+  'm-rat-king': {
+    encounter: "Rat King's Toll",
+    area: 'Ashgate Slums',
+    danger: 'High',
+    xp_reward: 200,
+    reward_copper: 150,
+    notes: "Rat King Demi blocks the toll gate — flanked by Greyblood Enforcers. No quarter given.",
+    enemy_comp: "1x Rat King Demi (HP 65, ATK 10, DEF 4, SPD 6) 2x Greyblood Enforcer (HP 35, ATK 7, DEF 2, SPD 5)"
+  },
+  'm-bitter-debt': {
+    encounter: "Bitter Debt",
+    area: 'Lashing Post Row',
+    danger: 'High',
+    xp_reward: 190,
+    reward_copper: 220,
+    notes: "Slavemaster Brek collects at the whip — Chain Guards hold every exit.",
+    enemy_comp: "1x Slavemaster Brek (HP 70, ATK 11, DEF 5, SPD 4) 2x Chain Guard (HP 40, ATK 8, DEF 3, SPD 5)"
+  },
+
+  // ── Daily repeatable combat missions ─────────────────────────────────────
+  'dm-rat-tannery': {
+    encounter: "Tannery Drain Rats (Daily)",
+    area: "Tannery Row Drain",
+    danger: 'Low',
+    xp_reward: 45,
+    reward_copper: 18,
+    notes: "The same drain, the same rats, a different morning. They never learn — neither does the tannery foreman. Stomp them down and collect your few coins.",
+    enemy_comp: "3x Drain Rat (HP 14, ATK 3, DEF 0, SPD 5)"
+  },
+  'dm-rat-warehouse': {
+    encounter: "Warehouse Grain Rats (Daily)",
+    area: "Bone Alley Warehouse",
+    danger: 'Low',
+    xp_reward: 40,
+    reward_copper: 16,
+    notes: "Grain sacks gnawed through overnight again. The merchant won't fix the wall — so you fix his problem instead. Track the nest to the back corner and clear it.",
+    enemy_comp: "2x Grain Rat (HP 12, ATK 3, DEF 0, SPD 4) 1x Nest Guard (HP 22, ATK 5, DEF 1, SPD 3)"
+  },
+};
+
+async function loadCombatData() {
+  // The main process owns the fight setup (area, difficulty, mission, player level).
+  if (typeof window.arelas !== 'undefined') {
+    try {
+      const got = await window.arelas.getCombatSetup();
+      if (got) SETUP = { ...SETUP, ...got };
+    } catch(e) { console.warn('[Combat] Could not read fight setup:', e); }
+  }
+  ENC.areaName = SETUP.area;
+  const missionId    = SETUP.missionId;
+  const missionTitle = SETUP.missionTitle;
+  ENC.missionId = missionId;
+
+  // ── Build party from DB ───────────────────────────────────────────────────
+  ALLIES.length = 0; // clear any stale entries
+  const charles = defaultCharles();
+  if (typeof window.arelas !== 'undefined') {
+    try {
+      const [player, equipped, inv, activeCrew, roster] = await Promise.all([
+        window.arelas.getPlayer(),
+        window.arelas.getEquipped(),
+        window.arelas.getInventory(),
+        window.arelas.getCrew(),
+        window.arelas.getCrewRoster(),
+      ]);
+      charles.hasCoin = (inv || []).some(i => i.item_id === 'I01' && i.quantity > 0);
+      // Apply live player stats to Charles
+      if (player) {
+        const lv = player.level || 1;
+        charles.level  = lv;
+        charles.hp     = player.hp     || (30 + lv * 8);
+        charles.maxHp  = player.hp_max || (30 + lv * 8);
+        charles.sta    = player.sta    || (20 + lv * 4);
+        charles.maxSta = player.sta_max|| (20 + lv * 4);
+        // Core stats: save-file base + level growth (ATK +2, DEF +1 per level), then gear on top
+        charles.atk = (player.atk || 8) + 2 * (lv - 1);
+        charles.def = (player.def || 5) + (lv - 1);
+        charles.spd = player.spd || 8;
+        charles.lck = player.lck || 5;
+        charles.title  = lv <= 2 ? 'Street Orphan of Arelas' : lv <= 6 ? 'Young Rogue of Arelas' : lv <= 12 ? 'Rising Criminal of Arelas' : 'Master of Arelas';
+        charles.lckTier = lv <= 2 ? "Beginner's Luck" : lv <= 6 ? "Street Sense" : "Hardened Instinct";
+        // Portrait: always matches the Character tab image at the same level
+        charles.portrait = charlesPortrait(lv);
+      }
+      // Add equipped weapon(s) to Charles's weapon list
+      charles.weapons = [{id:'unarmed', ico:'👊', name:'Unarmed', sub:'1d4 · Blunt', atkType:'melee'}];
+      if (equipped && equipped.weapon) {
+        const wItem = (inv || []).find(i => i.item_id === equipped.weapon);
+        if (wItem) {
+          charles.weapons.unshift({
+            id: wItem.item_id,
+            ico: '⚔',
+            name: wItem.name,
+            sub: `1d6 · Slash`,
+            atkType: 'melee',
+            bonus: (GEAR_STATS[wItem.item_id] || {}).atk || 0,   // weapon adds to ATK when used
+          });
+        }
+      }
+      // Armor and accessory add to DEF
+      ['armor', 'accessory'].forEach(slot => {
+        const id = equipped && equipped[slot];
+        if (id && GEAR_STATS[id]) charles.def += GEAR_STATS[id].def || 0;
+      });
+      // Add consumable items from inventory (healables only)
+      charles.items = [];
+      (inv || []).filter(i => i.quantity > 0).forEach(i => {
+        if (i.item_id === 'I11') charles.items.push({id:'I11', ico:'⚗', name:i.name||'Healing Vial', sub:'+20 HP · Self', type:'heal', count:Math.min(i.quantity,3), target:'self'});
+        if (i.item_id === 'I12') charles.items.push({id:'I12', ico:'🩹', name:i.name||'Bandage Wrap',  sub:'+10 HP · Self', type:'heal', count:Math.min(i.quantity,3), target:'self'});
+      });
+      // Add eligible crew to party (idle, not assigned to a business)
+      const rosterMap = {};
+      (roster || []).forEach(r => { rosterMap[r.crew_id] = r; });
+      (activeCrew || []).forEach(c => {
+        // Knocked out in an earlier fight — laid up until their day comes
+        if (c.injured_until && c.injured_until > ((player && player.game_day) || 1)) { LAID_UP.push(c.name); return; }
+        if (c.assigned_to) return;   // assigned to a business — cannot fight
+        if (c.status === 'assigned') return;
+        const rDef = rosterMap[c.id];
+        if (!rDef) return;
+        const ally = buildCrewAlly(c, rDef);
+        // Carry wounds over from earlier fights
+        if (c.hp_pct != null) ally.hp = Math.max(1, Math.round(ally.maxHp * c.hp_pct / 100));
+        ALLIES.push(ally);
+      });
+      // ── Rufus — fixed companion at levels 1–3 ────────────────────────────
+      // He is never written to the DB crew table (he's a story companion, not a
+      // hire), so we inject him here whenever the player is still in that range.
+      if ((player && player.level <= 3) || (!player && 1 <= 3)) {
+        const rufusLv = player ? Math.min(player.level || 1, 3) : 1;
+        ALLIES.push({
+          id:    'rufus',
+          type:  'crew',
+          name:  'Rufus',
+          title: "Charles's Companion",
+          level: rufusLv,
+          atk: 6 + rufusLv, def: 3, spd: 10, lck: 5,
+          hp: 32 + rufusLv * 3, maxHp: 32 + rufusLv * 3,
+          sta: 20 + rufusLv * 2, maxSta: 20 + rufusLv * 2,
+          portrait: `<img src="images/Rufus.jpeg" class="ap-portrait" alt="Rufus" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🧑',style:'font-size:22px'}))">`,
+          portraitTxt: '🧑',
+          status: [], dead: false, stunned: false, queuedAction: null,
+          weapons: [
+            { id:'street_rock', ico:'🪨', name:'Street Rock', sub:`1d4+${rufusLv} · Blunt`, atkType:'melee' },
+            { id:'unarmed_r',   ico:'👊', name:'Unarmed',     sub:'1d3 · Blunt',             atkType:'melee' },
+          ],
+          items: [],
+        });
+      }
+    } catch(e) {
+      console.warn('[Combat] Failed to load party from DB:', e);
+    }
+  }
+  ALLIES.unshift(charles); // Charles always first
+
+  // ── Mission-specific encounter (deterministic, not random) ────────────────
+  if (missionId && MISSION_ENCOUNTERS[missionId]) {
+    const enc = MISSION_ENCOUNTERS[missionId];
+    ENC.title    = missionTitle ? missionTitle.toUpperCase() : enc.encounter.toUpperCase();
+    ENC.canFlee  = false;
+    ENC.fleeLock = 'Cannot flee — mission critical engagement';
+    ENC.location = enc.area + ' · Arelas';
+    ENEMIES = parseEnemyComp(enc, false); // mission enemies use fixed hand-crafted stats
+    renderIntroEnemies(ENEMIES, enc);
+    return;
+  }
+
+  // ── Standard random area encounter ────────────────────────────────────────
+  try {
+    const res = await fetch('../data/game_data.json');
+    const gameData = await res.json();
+    const areaLower = ENC.areaName.toLowerCase().split(' ')[0];
+    let areaEncs = gameData.encounters.filter(e =>
+      (e.area || '').toLowerCase().includes(areaLower) ||
+      areaLower.includes((e.area || '').toLowerCase().split(' ')[0])
+    );
+    if (areaEncs.length === 0) areaEncs = gameData.encounters;
+    const enc = areaEncs[Math.floor(Math.random() * areaEncs.length)];
+    ENC.title   = missionTitle ? missionTitle.toUpperCase() : enc.encounter.toUpperCase();
+    ENC.canFlee = missionTitle ? false : enc.danger !== 'High';
+    ENEMIES = parseEnemyComp(enc);
+    renderIntroEnemies(ENEMIES, enc);
+  } catch(err) {
+    console.error('[Combat] Failed to load encounter data:', err);
+    ENEMIES = [makeEnemy('Street Thug', 40, 6, {encounter:'Street Encounter',danger:'Low',xp_reward:25,reward_copper:8}, 0, 1)];
+    ENC.location = ENC.areaName + ' · Arelas';
+    ENC.title    = missionTitle ? missionTitle.toUpperCase() : 'STREET ENCOUNTER';
+    ENC.canFlee  = !missionTitle;
+    renderIntroEnemies(ENEMIES, {encounter:'Street Encounter',danger:'Low',notes:'A common street fight.',xp_reward:25,reward_copper:8});
+  }
+}
+
+// Fix init() log messages to be generic
+function init(){
+  ENEMIES.forEach(initPhases);
+  buildOrder();
+  document.getElementById('hdr-loc').textContent=ENC.location;
+  document.getElementById('hdr-ttl').textContent=ENC.title;
+  renderFleeBtn();
+  renderEnemies(); renderParty(); renderTurnPips();
+  if(LAID_UP.length) addLog('le-s',`🩹 ${LAID_UP.join(', ')} ${LAID_UP.length>1?'are':'is'} laid up from an earlier fight and can't join.`);
+  addLogs([
+    {c:'le-s', t:'⚔ Combat begins — ' + ENC.title + '.'},
+    {c:'le-s', t:'Location: ' + ENC.location + '.'},
+  ]);
+  selectAlly('charles');
+}
+
+function buildOrder(){
+  const all=[
+    ...ALLIES.filter(a=>!a.dead).map(a=>({...a,side:'ally'})),
+    ...ENEMIES.filter(e=>!e.dead&&!e.hidden).map(e=>({...e,side:'enemy'})),
+  ];
+  all.sort((a,b)=>(b.spd||0)-(a.spd||0)||b.level-a.level);   // fastest acts first
+  S.order=all;
+}
+
+// ══════════════════════ FLEE ══════════════════════
+function renderFleeBtn(){
+  const b=document.getElementById('flee-btn');
+  if(ENC.canFlee){ b.className='fa2'; b.innerHTML='↩ Flee'; b.title=''; }
+  else { b.className='fl2'; b.innerHTML='🔒 Flee'; b.title=ENC.fleeLock; }
+}
+function renderFleeActBtn(){
+  const b=document.getElementById('ab-flee-act');
+  if(ENC.canFlee){ b.className='ab'; b.innerHTML='<span class="abi">↩</span><div><div class="abn">Flee</div></div>'; b.onclick=tryFlee; }
+  else { b.className='ab ab-lk'; b.innerHTML=`<span class="abi">🔒</span><div><div class="abn">Flee</div><div class="abs2">${ENC.fleeLock.replace('Cannot flee — ','')}</div></div>`; b.onclick=null; }
+}
+function tryFlee(){
+  if(S.resolving||S.over) return;
+  if(!ENC.canFlee){addLog('le-s',`🔒 ${ENC.fleeLock}.`);return;}
+  doFlee();
+}
+// The whole party runs. Faster parties escape more often. If it works, every enemy
+// gets one weakened parting blow on a random party member (it can wound, never kill).
+// If it fails, the party loses the round.
+function doFlee(){
+  if(S.resolving||S.over) return;
+  if(!ENC.canFlee){addLog('le-s',`🔒 ${ENC.fleeLock}.`);return;}
+  const live=ENEMIES.filter(e=>!e.dead&&!e.hidden);
+  const party=ALLIES.filter(a=>!a.dead);
+  const avg=arr=>arr.reduce((t,x)=>t+(x.spd||0),0)/Math.max(1,arr.length);
+  const chance=Math.min(.9,Math.max(.2,.5+(avg(party)-avg(live))*.05));
+  if(Math.random()>chance){
+    SFX.fleeFail();
+    addLog('le-s','🚫 No way out — they cut off the escape! The round is lost.');
+    party.forEach(a=>{ a.queuedAction={action:'wait'}; });
+    renderParty();
+    setTimeout(resolveRound,600);
+    return;
+  }
+  live.forEach(e=>{
+    const t=party[Math.floor(Math.random()*party.length)];
+    const hit=calcHit(e,t,null);
+    if(hit.miss){ addLog('le-e',`${e.name} swings at the fleeing ${t.name} — <span class="lh">miss</span>.`); return; }
+    const d=Math.max(1,Math.floor(hit.dmg/2));
+    t.hp=Math.max(1,t.hp-d);
+    addLog('le-e',`${e.name} — parting blow on ${t.name}: <span class="lh">${d} dmg</span>.`);
+    floatDmg('acard-'+t.id,d,'dmg');
+    updateAllyHp(t);
+  });
+  S.over=true;
+  SFX.flee();
+  setTimeout(()=>addLog('le-s','The party escapes into the dark. [FLED]'),600);
+  setTimeout(()=>exitCombat('fled'),1800);
+}
+
+// ══════════════════════ ENEMIES ══════════════════════
+function hpCls(p){ return p>.55?'ehph':p>.28?'ehpm':'ehpl'; }
+function renderEnemies(){
+  const z=document.getElementById('ez');
+  // Preserve spoils tray before clearing enemy cards
+  const tray=z.querySelector('#spoils-tray');
+  z.innerHTML='';
+  if(tray) z.appendChild(tray);
+  ENEMIES.forEach(e=>{
+    const pct=e.maxHp?e.hp/e.maxHp:0;
+    const szCls=e.type==='boss'?'ebs':e.type==='miniboss'?'emb':'enrm';
+    let badge='';
+    if(e.type==='boss') badge='<div class="etb etb-b">BOSS</div>';
+    if(e.type==='miniboss') badge='<div class="etb etb-m">MINI-BOSS</div>';
+    if(e.hidden) badge='<div class="etb etb-h">???</div>';
+    let phases='';
+    if(e.phases) phases=`<div class="ephs">${e.phases.map(p=>`<div class="eph ${p.state}" title="${p.label}"></div>`).join('')}</div>`;
+    let status='';
+    if(e.status&&e.status.length) status=`<div class="esc">${e.status.map(s=>`<span class="sc ${s.cls}">${s.label}</span>`).join('')}</div>`;
+    const gear=e.gear.slice(0,2).map(g=>g.ico).join(' ');
+    const div=document.createElement('div');
+    div.className=`ec ${szCls}${e.dead?' edd':''}${e.hidden?' ehid':''}`;
+    div.id='ecard-'+e.id;
+    div.innerHTML=`
+      <div class="etring"></div>
+      <div class="ept"><span class="ept-ico">${e.hidden?'❓':e.portrait}</span><span class="ept-lbl">PORTRAIT</span></div>
+      ${badge}
+      <div class="en ${e.type==='boss'?'tn-b':e.type==='miniboss'?'tn-m':''}">${e.hidden?'???':e.name}</div>
+      <div class="etitle">${e.hidden?'Unknown Threat':e.title}</div>
+      <div class="elvr"><span class="elvl">${e.hidden?'???':'Lv.'+e.level}</span></div>
+      ${phases}
+      <div class="ehpw"><div class="ehpf ${hpCls(pct)}" id="ehpf-${e.id}" style="width:${e.hidden?0:pct*100}%"></div></div>
+      <div class="ehpv" id="ehpv-${e.id}"><s>${e.hidden?'?':e.hp}</s> / ${e.hidden?'?':e.maxHp}</div>
+      ${status}
+      ${!e.hidden?`<div style="font-size:10px;color:var(--mt);text-align:center;margin-top:2px">${gear}</div>`:''}
+    `;
+    if(!e.dead&&!e.hidden) div.addEventListener('click',()=>pickTarget(e.id));
+    z.appendChild(div);
+  });
+}
+
+// ══════════════════════ PARTY STRIP ══════════════════════
+function aCls(p){ return p>.55?'afhh':p>.28?'afhm':'afhl'; }
+function renderParty(){
+  const strip=document.getElementById('ps'); strip.innerHTML='';
+  ALLIES.forEach(a=>{
+    const hp=a.hp/a.maxHp, st=a.sta/a.maxSta;
+    const badge=a.type==='player'?`<div class="atb2 atbp">YOU</div>`:`<div class="atb2 atbc">CREW</div>`;
+    let status='';
+    if(a.status&&a.status.length) status=`<div class="astatus">${a.status.map(s=>`<span class="sc ${s.cls}">${s.label}</span>`).join('')}</div>`;
+    let queued='';
+    if(a.queuedAction){
+      const q=a.queuedAction, tgt=q.targetId?ENEMIES.find(e=>e.id===q.targetId):null;
+      const desc=q.action==='attack'?`${q.wIco||'⚔'} → ${tgt?tgt.name.split('"')[0].trim().split(' ').slice(0,2).join(' '):'?'}`
+        :q.action==='defend'?'🛡 Defend':q.action==='coin'?'🪙 Luck surge':q.action==='item'?`${q.ico||'🧪'} Item`:'Wait';
+      queued=`<div class="aqr"><span>✓</span> ${desc}</div>`;
+    }
+    // Weapon chips
+    const wchips=a.weapons.slice(0,2).map(w=>`<div class="awchip"><span>${w.ico}</span>${w.name.split(' ')[0]}</div>`).join('');
+    const div=document.createElement('div');
+    let cls='ac';
+    if(a.dead) cls+=' acd'; else if(a.stunned) cls+=' acs';
+    if(!a.queuedAction&&!a.dead&&S.activeAllyId===a.id) cls+=' aact';
+    if(a.queuedAction) cls+=' aq';
+    div.className=cls; div.id='acard-'+a.id;
+    div.innerHTML=`
+      <div class="at">
+        <div class="ap">${badge}${a.portrait}</div>
+        <div class="ai">
+          <div class="an ${a.type==='player'?'anp':''}">${a.name}</div>
+          <div class="ati">${a.title}</div>
+          <div class="alv">Lv.${a.level}${a.type==='player'&&a.lckTier?`<span class="lck-badge">🪙 ${a.lckTier}</span>`:''}</div>
+        </div>
+      </div>
+      <div class="abr"><span class="abl">HP</span>
+        <div class="abw"><div class="abf ${aCls(hp)}" id="ahpf-${a.id}" style="width:${hp*100}%"></div></div>
+        <span class="abv"><span class="cv" id="ahpv-${a.id}">${a.hp}</span>/${a.maxHp}</span>
+      </div>
+      <div class="abr"><span class="abl">STA</span>
+        <div class="abw"><div class="abf afhs" style="width:${st*100}%"></div></div>
+        <span class="abv"><span class="cv">${a.sta}</span>/${a.maxSta}</span>
+      </div>
+      ${status}
+      <div class="awep">${wchips}</div>
+      ${queued}
+    `;
+    if(!a.dead) div.addEventListener('click',()=>selectAlly(a.id));
+    strip.appendChild(div);
+  });
+}
+
+// ══════════════════════ ACTION CONSOLE ══════════════════════
+function selectAlly(id){
+  S.activeAllyId=id;
+  ALLIES.forEach(a=>{ const c=document.getElementById('acard-'+a.id); if(c){ c.classList.toggle('aact',a.id===id&&!a.queuedAction); }});
+  const a=ALLIES.find(x=>x.id===id); if(!a) return;
+  document.getElementById('acn-ico').textContent = a.portraitTxt || a.portrait;
+  document.getElementById('acn-nm').textContent=a.name;
+  document.getElementById('acn-sub').textContent=a.stunned?'STUNNED — cannot act this round':'Choose an action';
+  // Show sections
+  ['acn-atk','acn-itm','acn-oth'].forEach(id=>document.getElementById(id).style.display='block');
+  buildWeaponGrid(a);
+  buildItemGrid(a);
+  renderFleeActBtn();
+  const cb=document.getElementById('ab-coin');
+  cb.style.display=(a.hasCoin&&!S.coinUsed)?'':'none'; cb.classList.remove('ab-sel');
+  // Target always visible
+  document.getElementById('acn-tgt').style.display='flex';
+  document.getElementById('acn-tgt').style.flexDirection='column';
+  document.getElementById('acn-tgt').style.gap='2px';
+  renderTargetList();
+  setConfirm(false);
+  // ── Show hint on very first combat interaction ──
+  initCombatHint();
+  // ── Auto-restore last action ──
+  if(S.lastActions[a.id]) restoreLastAction(a);
+}
+
+function buildWeaponGrid(ally){
+  const grid=document.getElementById('atk-grid'); grid.innerHTML='';
+  // Show all weapons; suppress unarmed fallback if a real weapon exists
+  const hasReal=ally.weapons.some(w=>w.id!=='unarmed'&&w.id!=='unarmed_r');
+  const toShow=ally.weapons.filter(w=>!((w.id==='unarmed'||w.id==='unarmed_r')&&hasReal));
+  if(!toShow.length) return;
+  // Full-width flex column (override the 2-col .agrid)
+  grid.style.cssText='display:flex;flex-direction:column;gap:2px';
+  toShow.forEach(w=>{
+    const btn=document.createElement('button');
+    btn.className='wbtn'+(S.selWeaponId===w.id?' wsel':'');
+    btn.id='wbtn-'+w.id;
+    btn.innerHTML=`<span class="wi">${w.ico}</span><span class="wn">${w.name}</span><span class="wst">${w.sub}</span>`;
+    btn.onclick=()=>pickWeapon(w,ally);
+    grid.appendChild(btn);
+  });
+  // Auto-select if only one weapon
+  if(toShow.length===1&&!S.selWeaponId) pickWeapon(toShow[0],ally,true);
+}
+
+function pickWeapon(weapon,ally,quiet){
+  if(!quiet) SFX.select();
+  S.selAction='attack'; S.selAtkType=weapon.atkType;
+  S.selWeaponId=weapon.id; S.selWeaponIco=weapon.ico; S.selItemId=null;
+  // Clear other selections
+  document.querySelectorAll('.ab-itm').forEach(b=>b.classList.remove('ab-sel'));
+  document.getElementById('ab-defend')?.classList.remove('ab-sel'); document.getElementById('ab-coin')?.classList.remove('ab-sel');
+  // Highlight selected weapon
+  document.querySelectorAll('[id^="wbtn-"]').forEach(b=>b.classList.remove('wsel'));
+  document.getElementById('wbtn-'+weapon.id)?.classList.add('wsel');
+  setConfirm(!!S.selTargetId);
+  if(!quiet) dismissCombatHint();
+}
+
+// ── Combat hint helpers ────────────────────────────────────────────────────
+function initCombatHint(){
+  if(localStorage.getItem('hint_combat_seen')) return;
+  const h=document.getElementById('combat-hint');
+  if(h){ h.style.display='flex'; setTimeout(()=>dismissCombatHint(),20000); }
+}
+function dismissCombatHint(){
+  const h=document.getElementById('combat-hint');
+  if(h) h.style.display='none';
+  localStorage.setItem('hint_combat_seen','1');
+}
+
+function buildItemGrid(a){
+  const grid=document.getElementById('itm-grid'); grid.innerHTML='';
+  const allItems=a.items;
+  if(!allItems.length){
+    grid.innerHTML='<div style="font-size:11px;color:var(--mt);font-style:italic;grid-column:1/-1;padding:4px">No items</div>';
+    return;
+  }
+  allItems.forEach(item=>{
+    const btn=document.createElement('button');
+    const empty=item.count<=0;
+    btn.className=`ab ab-itm${empty?' ab-dis':''}${S.selItemId===item.id?' ab-sel':''}`;
+    btn.id='ab-itm-'+item.id;
+    btn.innerHTML=`<span class="abi">${item.ico}</span><div><div class="abn">${item.name}</div><div class="abs2">${item.sub} ×${item.count}</div></div>`;
+    if(!empty) btn.onclick=()=>pickItem(item.id,a);
+    grid.appendChild(btn);
+  });
+}
+
+function pickItem(itemId, ally){
+  S.selAction='item'; S.selItemId=itemId; S.selAtkType=null;
+  S.selWeaponId=null;
+  document.querySelectorAll('[id^="wbtn-"]').forEach(b=>b.classList.remove('wsel'));
+  document.getElementById('ab-defend')?.classList.remove('ab-sel'); document.getElementById('ab-coin')?.classList.remove('ab-sel');
+  document.querySelectorAll('.ab-itm').forEach(b=>b.classList.remove('ab-sel'));
+  document.getElementById('ab-itm-'+itemId)?.classList.add('ab-sel');
+  const item=ally.items.find(i=>i.id===itemId);
+  // Need target for enemy-targeted items
+  if(item&&item.target==='enemy'){
+    document.getElementById('acn-tgt').style.display='flex';
+    document.getElementById('acn-tgt').style.flexDirection='column';
+    renderTargetList();
+    setConfirm(!!S.selTargetId);
+  } else {
+    // Self or AoE — no target needed
+    setConfirm(true);
+  }
+}
+
+function chooseAct(type){
+  if(type==='defend'||type==='coin'){
+    SFX.select();
+    S.selAction=type; S.selAtkType=null; S.selItemId=null; S.selWeaponId=null;
+    document.querySelectorAll('[id^="wbtn-"]').forEach(b=>b.classList.remove('wsel'));
+    document.querySelectorAll('.ab-itm').forEach(b=>b.classList.remove('ab-sel'));
+    document.getElementById('ab-defend').classList.toggle('ab-sel',type==='defend');
+    document.getElementById('ab-coin').classList.toggle('ab-sel',type==='coin');
+    setConfirm(true);
+  }
+}
+
+function renderTargetList(){
+  const div=document.getElementById('acn-tgt');
+  div.innerHTML='<div class="slbl">Target</div>';
+  const visible=ENEMIES.filter(e=>!e.hidden);
+  if(!visible.length){ div.innerHTML+='<div style="font-size:11px;color:var(--mt);font-style:italic;padding:3px">No visible targets</div>'; return; }
+  visible.forEach(e=>{
+    const pct=e.maxHp?e.hp/e.maxHp:0;
+    const row=document.createElement('div');
+    row.className='to'+(S.selTargetId===e.id?' ts':'')+(e.dead?' td':'');
+    row.id='trow-'+e.id;
+    row.innerHTML=`<span class="tn ${e.type==='boss'?'tn-b':e.type==='miniboss'?'tn-m':''}">${e.name.replace('"Silk-Knife"','').trim()}</span>
+      <div class="thb"><div class="thf" id="thf-${e.id}" style="width:${pct*100}%"></div></div>
+      <span class="tv" id="thv-${e.id}">${e.hp}/${e.maxHp}</span>`;
+    if(!e.dead) row.addEventListener('click',()=>pickTarget(e.id));
+    div.appendChild(row);
+  });
+}
+
+function pickTarget(id){
+  SFX.select();
+  S.selTargetId=id;
+  document.querySelectorAll('.ec').forEach(c=>c.classList.remove('etgt'));
+  const ec=document.getElementById('ecard-'+id); if(ec) ec.classList.add('etgt');
+  document.querySelectorAll('.to').forEach(r=>r.classList.remove('ts'));
+  const tr=document.getElementById('trow-'+id); if(tr) tr.classList.add('ts');
+  if(S.selAction==='attack'&&S.selWeaponId) setConfirm(true);
+  if(S.selAction==='item') setConfirm(true);
+}
+
+function setConfirm(on){ document.getElementById('btn-cfm').disabled=!on; }
+
+// ── Auto-restore last action ──
+function restoreLastAction(ally){
+  const last=S.lastActions[ally.id]; if(!last) return;
+  const targetAlive=last.targetId&&ENEMIES.find(e=>e.id===last.targetId&&!e.dead);
+  const weapon=last.weaponId?ally.weapons.find(w=>w.id===last.weaponId):null;
+  if(last.action==='attack'&&weapon){
+    if(targetAlive) S.selTargetId=last.targetId;
+    // Restore via the canonical weapon-pick path (quiet = don't dismiss hint)
+    pickWeapon(weapon,ally,true);
+    if(targetAlive) setTimeout(()=>pickTarget(last.targetId),50);
+  } else if(last.action==='defend'){
+    S.selAction='defend';
+    setTimeout(()=>{ document.getElementById('ab-defend')?.classList.add('ab-sel'); setConfirm(true); },50);
+  }
+}
+
+// ══════════════════════ CONFIRM & EXECUTE ══════════════════════
+function confirmAction(){
+  if(S.resolving||S.over) return;
+  const ally=ALLIES.find(x=>x.id===S.activeAllyId);
+  if(!ally||ally.stunned) return;
+  const act=S.selAction;
+  const src=ally.type==='player'?'le-p':'le-c';
+
+  // Actions are only QUEUED here. Once everyone has chosen, the round plays out in speed order.
+  if(act==='attack'){
+    const target=ENEMIES.find(e=>e.id===S.selTargetId);
+    if(!target||target.dead){addLog('le-s','Target no longer valid.'); return;}
+    SFX.confirm();
+    ally.queuedAction={action:'attack',targetId:target.id,wId:S.selWeaponId,wIco:S.selWeaponIco};
+    S.lastActions[ally.id]={action:'attack',atkType:S.selAtkType,weaponId:S.selWeaponId,weaponIco:S.selWeaponIco,targetId:target.id};
+    const wn=ally.weapons.find(w=>w.id===S.selWeaponId)?.name||'weapon';
+    addLog(src,`${ally.name} readies ${wn} against ${target.name}.`);
+  } else if(act==='item'){
+    const item=ally.items.find(i=>i.id===S.selItemId); if(!item||item.count<=0) return;
+    item.count--;
+    ally.queuedAction={action:'item',itemId:item.id,ico:item.ico,targetId:S.selTargetId};
+    S.lastActions[ally.id]={action:'item',itemId:item.id};
+    addLog(src,`${ally.name} prepares ${item.name}.`);
+  } else if(act==='defend'){
+    ally.queuedAction={action:'defend'};
+    S.lastActions[ally.id]={action:'defend'};
+    SFX.defend();
+    addLog('le-p',`${ally.name} takes a defensive stance — block +30%.`);
+  } else if(act==='coin'){
+    if(S.coinUsed) return;
+    ally.queuedAction={action:'coin'};
+    addLog('le-p',`${ally.name} grips the Black-Gold Coin...`);
+  } else return;
+
+  S.selAction=null; S.selAtkType=null; S.selWeaponId=null; S.selItemId=null;
+  renderParty();
+
+  const nxt=ALLIES.find(x=>!x.dead&&!x.stunned&&!x.queuedAction);
+  if(nxt) selectAlly(nxt.id);
+  else{ addLog('le-s','Everyone is set. The round plays out by speed...'); setTimeout(resolveRound,700); }
+}
+
+function skipTurn(){
+  if(S.resolving||S.over) return;
+  const a=ALLIES.find(x=>x.id===S.activeAllyId); if(!a) return;
+  a.queuedAction={action:'wait'}; addLog('le-s',`${a.name} waits.`); renderParty();
+  const nxt=ALLIES.find(x=>!x.dead&&!x.stunned&&!x.queuedAction);
+  if(nxt) selectAlly(nxt.id);
+  else{ addLog('le-s','Everyone is set. The round plays out by speed...'); setTimeout(resolveRound,700); }
+}
+
+// ── Attack ──
+function doAttack(ally,target){
+  const weapon=ally.weapons.find(w=>w.id===ally.queuedAction?.wId)||ally.weapons[0];
+  const wn=weapon?.name||'Weapon';
+  const src=ally.type==='player'?'le-p':'le-c';
+  const hit=calcHit(ally,target,weapon);
+  if(hit.miss){
+    SFX.miss();
+    addLog(src,`${ally.name} — ${wn}: <span class="lh">miss</span> — ${target.name} dodges.`);
+    floatDmg('ecard-'+target.id,'MISS','miss');
+    return;
+  }
+  target.hp=Math.max(0,target.hp-hit.dmg);
+  SFX.strike(weapon,hit.crit);
+  addLog(src,`${ally.name} — ${wn}: <span class="lh">${hit.dmg} dmg</span> on ${target.name}${hit.crit?' — <b>CRITICAL!</b>':''}.`);
+  floatDmg('ecard-'+target.id,hit.dmg,hit.crit?'crit':'dmg');
+  updateEnemyHp(target);
+  if(target.hp<=0){target.dead=true; killEnemy(target);}
+  renderTargetList();
+}
+
+// ── Items ──
+function doItem(ally,item,targetId){
+  const src=ally.type==='player'?'le-p':'le-c';
+  if(item.type==='heal'){
+    const heal=item.id==='wrap'?10:18;
+    ally.hp=Math.min(ally.maxHp,ally.hp+heal);
+    SFX.heal();
+    addLog(src,`${ally.name} uses ${item.name} — <span class="lheal">+${heal} HP</span>.`);
+    floatDmg('acard-'+ally.id,heal,'heal');
+    updateAllyHp(ally);
+  } else if(item.type==='aoe'){
+    SFX.fire();
+    addLog(src,`${ally.name} hurls a ${item.name}! Burning oil splashes all enemies.`);
+    const fireDmg=rng(6)+4;
+    ENEMIES.filter(e=>!e.dead&&!e.hidden).forEach(e=>{
+      e.hp=Math.max(0,e.hp-fireDmg);
+      addLog('le-e',`${e.name} takes <span class="lh">${fireDmg} fire dmg</span>. 🔥`);
+      floatDmg('ecard-'+e.id,fireDmg,'dmg');
+      // Add burning status
+      if(!e.status.find(s=>s.id==='fire')) e.status.push({id:'fire',label:'BURNING',cls:'sc-fire'});
+      updateEnemyHp(e);
+      if(e.hp<=0){e.dead=true;killEnemy(e);}
+    });
+    renderEnemies(); renderTargetList();
+  } else if(item.type==='poison'){
+    const target=ENEMIES.find(e=>e.id===targetId&&!e.dead&&!e.hidden)||ENEMIES.find(e=>!e.dead&&!e.hidden);
+    if(!target){addLog('le-s','No valid target.'); return;}
+    if(!target.status.find(s=>s.id==='poison')) target.status.push({id:'poison',label:'POISON',cls:'sc-poison'});
+    SFX.poison();
+    addLog(src,`${ally.name} applies venom to blade — ${target.name} is now POISONED.`);
+    floatDmg('ecard-'+target.id,'☠','enter');
+    renderEnemies();
+  }
+}
+
+// ── Enemy turns ──
+// One action by an ally, at the moment their turn comes up in the round.
+function allyAct(a){
+  const q=a.queuedAction; if(!q||a.dead) return;
+  if(ENEMIES.every(e=>e.dead)) return;
+  if(q.action==='attack'){
+    // If the chosen target already fell, switch to the next one standing
+    const target=ENEMIES.find(e=>e.id===q.targetId&&!e.dead&&!e.hidden)||ENEMIES.find(e=>!e.dead&&!e.hidden);
+    if(target) doAttack(a,target);
+  } else if(q.action==='item'){
+    const item=a.items.find(i=>i.id===q.itemId);
+    if(item) doItem(a,item,q.targetId);
+  } else if(q.action==='coin'){
+    a.guaranteedCrit=true; S.coinUsed=true; SFX.coinSurge();
+    addLog('le-p',`🪙 The Black-Gold Coin burns warm — ${a.name}'s next strike will not miss.`);
+    floatDmg('acard-'+a.id,'LUCK SURGE','enter');
+  }
+}
+
+// Plays out the whole round: allies and enemies act together, fastest first.
+function resolveRound(){
+  if(S.over) return;
+  S.resolving=true;
+  const actors=[
+    ...ALLIES.filter(a=>!a.dead&&!a.stunned).map(a=>({a,ally:true})),
+    ...ENEMIES.filter(e=>!e.dead&&!e.hidden).map(e=>({a:e,ally:false})),
+  ];
+  actors.sort((x,y)=>(y.a.spd||0)-(x.a.spd||0)||Math.random()-.5);
+  let t=0;
+  actors.forEach(({a,ally})=>{
+    t+=750;
+    setTimeout(()=>{ if(S.over||a.dead) return; ally?allyAct(a):enemyAct(a); },t);
+  });
+  setTimeout(endRound,t+600);
+}
+
+function endRound(){
+  if(S.over){ S.resolving=false; return; }
+  ALLIES.forEach(a=>{a.queuedAction=null;if(a.stunned)a.stunned=false;});
+  S.round++;
+  document.getElementById('rnum').textContent=S.round;
+  document.getElementById('lrnd').textContent=`Round ${S.round}`;
+  addLog('le-s',`─── Round ${S.round} begins ───`);
+  SFX.round();
+  S.resolving=false;
+  buildOrder();renderTurnPips();renderParty();
+  const first=ALLIES.find(a=>!a.dead&&!a.stunned)||ALLIES.find(a=>!a.dead); if(first) selectAlly(first.id);
+}
+function enemyAct(e){
+  const living=ALLIES.filter(a=>!a.dead);
+  if(!living.length){checkVictory();return;}
+  // 40% of the time go for the weakest ally; otherwise pick anyone
+  const t = Math.random()<0.4
+    ? living.reduce((a,b)=>b.hp<a.hp?b:a)
+    : living[Math.floor(Math.random()*living.length)];
+  const isBoss=e.type==='boss'||e.type==='miniboss';
+  const cls=isBoss?'le-b':'le-e';
+  const hit=calcHit(e,t,null);
+  if(hit.miss){
+    SFX.miss();
+    addLog(cls,`${e.name} swings at ${t.name} — <span class="lh">miss</span>.`);
+    floatDmg('acard-'+t.id,'MISS','miss');
+    return;
+  }
+  let d=hit.dmg;
+  // Apply defend reduction if the target chose to defend this round
+  const isDefending = t.queuedAction && t.queuedAction.action==='defend';
+  if(isDefending){ d=Math.max(1,Math.floor(d*0.7)); }
+  t.hp=Math.max(0,t.hp-d);
+  if(isDefending) SFX.block(); else SFX.hurt(hit.crit);
+  const dmgNote = isDefending ? ` <span style="color:var(--tl2)">(blocked 30%)</span>` : '';
+  addLog(cls,`${e.name} strikes ${t.name} — <span class="lh">${d} dmg</span>${hit.crit?' — <b>CRITICAL!</b>':''}${dmgNote}.`);
+  floatDmg('acard-'+t.id,d,hit.crit?'crit':'dmg');
+  updateAllyHp(t);
+  if(t.hp<=0){t.dead=true;killAlly(t);}
+}
+
+// ══════════════════════ KILL FX ══════════════════════
+function killEnemy(e){
+  SFX.death();
+  addLog('le-s',`☠ ${e.name} has been defeated.`);
+  const card=document.getElementById('ecard-'+e.id);
+  if(card){
+    card.classList.add('edying');
+    setTimeout(()=>{
+      card.classList.remove('edying');card.classList.add('edd');
+      const ovr=document.createElement('div'); ovr.className='death-o';
+      ovr.innerHTML='<span>☠</span><small>DEFEATED</small>';
+      card.appendChild(ovr);
+    },700);
+  }
+  if(S.selTargetId===e.id){ S.selTargetId=null; document.querySelectorAll('.ec').forEach(c=>c.classList.remove('etgt')); }
+  // Clear dead target from every ally's remembered last action
+  Object.values(S.lastActions).forEach(la=>{ if(la&&la.targetId===e.id) la.targetId=null; });
+  // ── Loot drop ──
+  setTimeout(()=>dropLoot(e),900);
+  // ── XP to all ──
+  setTimeout(()=>grantXP(e.loot.xp),1100);
+  renderTargetList();buildOrder();renderTurnPips();
+  // ── Reinforcement trigger on first kill ──
+  if(!S.firstDeath){ S.firstDeath=true; setTimeout(triggerReinforcement,1500); }
+  // ── Victory check — fires after death animation, accounts for hidden enemies ──
+  setTimeout(()=>{
+    if(ENEMIES.every(e=>e.dead)){ checkVictory(); }
+  }, 900);
+}
+
+function killAlly(a){
+  SFX.allyFall();
+  addLog('le-s',`☠ ${a.name} has fallen.`);
+  const card=document.getElementById('acard-'+a.id);
+  if(card){ card.classList.add('adying'); setTimeout(()=>{ card.classList.remove('adying');card.classList.add('acd'); },800); }
+  // Check for total party wipe after animation settles
+  setTimeout(checkDefeat,1100);
+}
+
+// ══════════════════════ LOOT ══════════════════════
+function dropLoot(enemy){
+  const drops=[]; const {coin,drops:table,xp}=enemy.loot;
+  // Coin always
+  const coinAmt=rng(coin[1]-coin[0]+1)+coin[0]-1;
+  drops.push({ico:'🪙',name:`${coinAmt} Coin`,type:'coin',val:coinAmt});
+  S.totalCoin+=coinAmt;
+  // Roll item drops
+  table.forEach(row=>{
+    if(Math.random()<=row.chance){ drops.push({ico:row.ico,name:row.name,type:row.type}); S.lootCollected.push({ico:row.ico,name:row.name}); }
+  });
+  SFX.coinDrop();
+  // Float loot text over enemy card
+  const lootStr=drops.slice(0,2).map(d=>`${d.ico} ${d.name}`).join(' · ');
+  floatLootText('ecard-'+enemy.id, lootStr);
+  addLog('le-s',`💰 ${enemy.name} drops: ${drops.map(d=>d.name).join(', ')}.`);
+  // ── Add to persistent spoils tray ──
+  drops.forEach(d=>addToSpoilsTray(d.ico, d.name, d.type));
+  updateSpoilsCoin();
+}
+
+function floatLootText(parentId, text){
+  const parent=document.getElementById(parentId); if(!parent) return;
+  const s=document.createElement('span');
+  s.className='df df-loot';
+  s.style.cssText='left:50%;transform:translateX(-50%);top:10%;position:absolute;font-size:14px';
+  s.textContent=text;
+  parent.style.position='relative';parent.style.overflow='visible';
+  parent.appendChild(s);
+  setTimeout(()=>s.remove(),1500);
+}
+
+function grantXP(xpPer){
+  S.totalXP+=xpPer;
+  ALLIES.filter(a=>!a.dead).forEach((a,i)=>{
+    setTimeout(()=>floatDmg('acard-'+a.id,`+${xpPer} XP`,'xp'),i*200);
+  });
+  addLog('le-s',`✦ All combatants gain ${xpPer} XP.`);
+  updateSpoilsXP();
+}
+
+function checkVictory(){
+  if(ENEMIES.filter(e=>!e.dead).length===0){ setTimeout(showVictory,1400); }
+}
+
+function showVictory(){
+  SFX.victory();
+  S.over=true;
+  const survived=ALLIES.filter(a=>!a.dead);
+  const fallen=ALLIES.filter(a=>a.dead);
+  // XP rows — only surviving allies gain XP
+  const xpRows=survived.map(a=>`<div class="vic-xprow"><span>${a.portraitTxt||a.portrait} ${a.name}</span><span class="vxp">+${S.totalXP} XP</span></div>`).join('');
+  const fallenNote=fallen.length?`<div style="font-size:12px;color:var(--mt);font-style:italic;padding-top:4px">${fallen.map(a=>a.name).join(', ')} fell in battle — no XP earned.</div>`:'';
+  // Loot rows
+  const lootItems=[{ico:'🪙',name:`${S.totalCoin} Coin`},...S.lootCollected];
+  const lootRows=lootItems.map(l=>`<div class="vic-row"><span class="vr-ico">${l.ico}</span><span>${l.name}</span></div>`).join('');
+  // Round summary
+  const roundNote=`<div style="font-size:12px;color:var(--mt);text-align:center;margin-bottom:14px">Fought ${S.round} round${S.round>1?'s':''} · ${survived.length} of ${ALLIES.length} standing</div>`;
+  // Mission complete banner (shown only for mission fights)
+  const missionBanner = ENC.missionId
+    ? `<div class="vic-sec" style="border-color:#50985A44;background:#071408;margin-bottom:10px">
+         <div class="vic-slbl" style="color:var(--green2)">✦ Mission Complete</div>
+         <div style="font-size:12px;color:var(--teal2);margin-top:3px">Rewards applied on return. Report to your crew.</div>
+       </div>`
+    : '';
+  document.getElementById('vic-content').innerHTML=`
+    ${roundNote}
+    ${missionBanner}
+    <div class="vic-sec">
+      <div class="vic-slbl">Experience Gained</div>
+      ${xpRows||'<div class="vic-xprow"><span>— (no survivors)</span></div>'}
+      ${fallenNote}
+    </div>
+    <div class="vic-sec">
+      <div class="vic-slbl">Loot Collected</div>
+      ${lootRows||'<div style="font-size:13px;color:var(--mt);font-style:italic">Nothing dropped</div>'}
+    </div>
+  `;
+  document.getElementById('vic').classList.add('show');
+}
+// ── Sound on/off: header button or the M key ──
+(function setupMute(){
+  const flee=document.getElementById('flee-btn'); if(!flee) return;
+  const b=document.createElement('button');
+  b.id='sfx-btn'; b.title='Sound on/off (M)';
+  b.textContent=SFX.isMuted()?'🔇':'🔊';
+  b.style.cssText='background:transparent;border:1px solid var(--b2,#333);color:var(--mt,#999);border-radius:3px;padding:2px 7px;margin-right:6px;cursor:pointer;font-size:13px';
+  b.onclick=()=>SFX.toggleMute();
+  flee.parentNode.insertBefore(b,flee);
+  document.addEventListener('keydown',e=>{ if((e.key==='m'||e.key==='M')&&!e.metaKey&&!e.ctrlKey) SFX.toggleMute(); });
+})();
+
+// ── Boot ────────────────────────────────────────────────────────────────
+(function boot(){
+  const btn = document.getElementById('intro-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '⚔ Loading...'; }
+  loadCombatData();
+})();
+
+function closeVictory(){
+  document.getElementById('vic').classList.remove('show');
+  setTimeout(()=>exitCombat('victory'), 200);
+}
+
+// ══════════════════════ SPOILS TRAY ══════════════════════
+function addToSpoilsTray(ico, name, type){
+  const tray=document.getElementById('spoils-tray');
+  const items=document.getElementById('spoils-items');
+  tray.classList.add('show');
+  const chip=document.createElement('div');
+  chip.className='sp-chip';
+  // Coin chips get gold color; gear chips get a slight accent
+  const nameSpan=type==='coin'?`<span style="color:var(--gd2)">${name}</span>`
+    :type==='weapon'?`<span style="color:var(--st2)">${name}</span>`
+    :`<span>${name}</span>`;
+  chip.innerHTML=`<span class="sp-ico">${ico}</span>${nameSpan}`;
+  items.appendChild(chip);
+}
+function updateSpoilsCoin(){
+  let el=document.getElementById('spoils-coin');
+  if(!el){
+    el=document.createElement('div');
+    el.id='spoils-coin';
+    el.className='sp-xp';
+    document.getElementById('spoils-tray').appendChild(el);
+  }
+  el.innerHTML=`🪙 <span style="color:var(--gd2);font-weight:bold">${S.totalCoin}</span> coin total`;
+}
+function updateSpoilsXP(){
+  let el=document.getElementById('spoils-xp');
+  if(!el){
+    el=document.createElement('div');
+    el.id='spoils-xp';
+    el.className='sp-xp';
+    // Insert before coin row if it exists
+    const tray=document.getElementById('spoils-tray');
+    const coin=document.getElementById('spoils-coin');
+    coin?tray.insertBefore(el,coin):tray.appendChild(el);
+  }
+  el.innerHTML=`✦ <span style="color:#A0D0FF;font-weight:bold">+${S.totalXP} XP</span> earned`;
+}
+
+// ══════════════════════ DEFEAT ══════════════════════
+function checkDefeat(){
+  if(ALLIES.every(a=>a.dead)){ setTimeout(showDefeat,800); }
+}
+function showDefeat(){
+  S.over=true;
+  SFX.defeat();
+  // Loot that was already dropped (but now lost — crew didn't escape)
+  const lootRows=S.lootCollected.length>0
+    ? S.lootCollected.map(l=>`<div class="def-row"><span><span class="dr-ico">${l.ico}</span>${l.name}</span><span class="def-lost">LOST</span></div>`).join('')
+    : '<div style="font-size:12px;color:var(--mt);font-style:italic;padding:3px 0">Nothing had been collected yet</div>';
+  const coinLost=S.totalCoin>0?`<div class="def-row"><span>🪙 ${S.totalCoin} Coin dropped</span><span class="def-lost">LOST</span></div>`:'';
+  document.getElementById('def-content').innerHTML=`
+    <div class="def-sec">
+      <div class="def-slbl">Consequences</div>
+      <div class="def-row"><span>🏥 Clinic Recovery Fee</span><span style="color:var(--rd2)">−20 🪙 Coin</span></div>
+      <div class="def-row"><span>😞 Crew Morale Penalty</span><span style="color:var(--rd2)">−15 Morale</span></div>
+      <div class="def-row"><span>⏳ Recovery Time</span><span style="color:var(--mt)">2 In-Game Days</span></div>
+    </div>
+    <div class="def-sec">
+      <div class="def-slbl">Loot Lost</div>
+      ${coinLost}${lootRows}
+    </div>
+  `;
+  document.getElementById('def').classList.add('show');
+}
+function closeDefeat(){
+  document.getElementById('def').classList.remove('show');
+  addLog('le-s','[Crew dragged to the clinic. Recovery begins...]');
+  setTimeout(()=>exitCombat('defeat'), 300);
+}
+
+// ══════════════════════ MODAL TRANSITIONS ══════════════════════
+function startCombat(){
+  SFX.battleStart();
+  const intro=document.getElementById('intro');
+  intro.classList.add('hiding');
+  setTimeout(()=>{
+    intro.style.display='none';
+    const cw=document.getElementById('cw');
+    cw.classList.add('active');
+    init();
+  },400);
+}
+async function exitCombat(outcome){
+  S.over=true;
+  // Send the result to the main process, which applies HP, coin, XP, penalties
+  // and mission completion to the save in one place.
+  if (typeof window.arelas !== 'undefined') {
+    try {
+      await window.arelas.finishCombat({
+        outcome: outcome || 'victory',
+        charlesHp: ALLIES[0] ? ALLIES[0].hp : 1,
+        crew: ALLIES.filter(a => a.type === 'crew' && a.id !== 'rufus')
+                    .map(a => ({ id: a.id, hpPct: Math.round(100 * a.hp / a.maxHp), fell: !!a.dead })),
+        coin: S.totalCoin,
+        xp: S.totalXP,
+      });
+    } catch(e) {
+      alert('Warning: the results of this fight could not be saved.\n' + (e && e.message || e));
+    }
+  }
+  const cw=document.getElementById('cw');
+  cw.classList.remove('active');
+  cw.classList.add('closing');
+  setTimeout(()=>{ window.location.href='index.html'; }, 450);
+}
+
+// ══════════════════════ REINFORCEMENT ══════════════════════
+function triggerReinforcement(){
+  const marro=ENEMIES.find(e=>e.id==='marro'); if(!marro||!marro.hidden) return;
+  SFX.horn();
+  const banner=document.getElementById('rei'); banner.classList.add('show');
+  setTimeout(()=>banner.classList.remove('show'),2800);
+  setTimeout(()=>{
+    marro.hidden=false;
+    const card=document.getElementById('ecard-marro'); if(!card) return;
+    card.classList.remove('ehid'); card.classList.add('erev');
+    card.querySelector('.en').textContent=marro.name; card.querySelector('.en').className='en tn-m';
+    card.querySelector('.etitle').textContent=marro.title;
+    card.querySelector('.elvr .elvl').textContent=`Lv.${marro.level}`; card.querySelector('.elvr .elvl').className='elvl';
+    card.querySelector('.ept-ico').textContent=marro.portrait; card.querySelector('.ept-ico').style.opacity='.45';
+    card.querySelector('.etb').className='etb etb-m'; card.querySelector('.etb').textContent='MINI-BOSS';
+    const pct=marro.hp/marro.maxHp;
+    document.getElementById('ehpf-marro').style.width=(pct*100)+'%';
+    document.getElementById('ehpf-marro').className=`ehpf ${hpCls(pct)}`;
+    document.getElementById('ehpv-marro').innerHTML=`<s>${marro.hp}</s> / ${marro.maxHp}`;
+    card.addEventListener('click',()=>pickTarget('marro'));
+    setTimeout(()=>card.classList.remove('erev'),1400);
+    addLog('le-b',`Marro the Fist steps from the shadows.`);
+    addLog('le-b',`Marro: <em>${marro.entryLine}</em>`);
+    floatDmg('ecard-marro','⚔ JOINS BATTLE','enter');
+    buildOrder();renderTurnPips();renderTargetList();
+  },1700);
+}
+
+// ══════════════════════ HP UPDATES ══════════════════════
+// Bosses and mini-bosses change as they are hurt: every phase makes them hit harder and move faster.
+function initPhases(e){
+  if(e.phases||(e.type!=='boss'&&e.type!=='miniboss')) return;
+  e.phaseAt = e.type==='boss' ? [.6,.3] : [.5];
+  e.phases = [{state:'on',label:'Phase I'}, ...e.phaseAt.map((t,i)=>({state:'',label:`Phase ${['II','III'][i]} · below ${Math.round(t*100)}% HP`}))];
+}
+function checkPhase(e){
+  if(!e.phases||e.dead) return;
+  const pct=e.hp/e.maxHp;
+  let idx=e.phases.findIndex(p=>p.state==='on');
+  const want=e.phaseAt.filter(t=>pct<=t).length;
+  while(idx<want){
+    e.phases[idx].state='dn'; idx++; e.phases[idx].state='on';
+    e.atk=Math.round((e.atk||e.level)*1.2); e.level=Math.max(e.level,e.atk); e.spd=(e.spd||0)+1;
+    const roman=['I','II','III'][idx];
+    SFX.phase();
+    addLog('le-b',`⚠ ${e.name} enters <b>Phase ${roman}</b> — enraged, hits harder and moves faster!`);
+    floatDmg('ecard-'+e.id,`⚠ PHASE ${roman}`,'enter');
+  }
+  const pips=document.querySelector(`#ecard-${e.id} .ephs`);
+  if(pips) pips.innerHTML=e.phases.map(p=>`<div class="eph ${p.state}" title="${p.label}"></div>`).join('');
+}
+
+function updateEnemyHp(e){
+  const pct=e.maxHp?e.hp/e.maxHp:0;
+  const f=document.getElementById('ehpf-'+e.id),v=document.getElementById('ehpv-'+e.id);
+  if(f){f.style.width=(pct*100)+'%';f.className=`ehpf ${hpCls(pct)}`;}
+  if(v) v.innerHTML=`<s>${e.hp}</s> / ${e.maxHp}`;
+  const tf=document.getElementById('thf-'+e.id),tv=document.getElementById('thv-'+e.id);
+  if(tf) tf.style.width=(pct*100)+'%';
+  if(tv) tv.textContent=`${e.hp}/${e.maxHp}`;
+  checkPhase(e);
+}
+function updateAllyHp(a){
+  const pct=a.maxHp?a.hp/a.maxHp:0;
+  const f=document.getElementById('ahpf-'+a.id),v=document.getElementById('ahpv-'+a.id);
+  if(f){f.style.width=(pct*100)+'%';f.className=`abf ${aCls(pct)}`;}
+  if(v) v.textContent=a.hp;
+}
+
+// ══════════════════════ FLOATING FX ══════════════════════
+function floatDmg(parentId,val,type){
+  const parent=document.getElementById(parentId); if(!parent) return;
+  const s=document.createElement('span');
+  s.className=`df df-${type}`;
+  const x=20+Math.random()*55;
+  s.style.cssText=`left:${x}%;top:18%;position:absolute`;
+  if(type==='heal')    s.textContent=`+${val}`;
+  else if(type==='xp') s.textContent=val;
+  else if(type==='enter'||type==='loot'||type==='miss') s.textContent=val;
+  else s.textContent=`-${val}`;
+  parent.style.position='relative';parent.style.overflow='visible';
+  parent.appendChild(s);
+  setTimeout(()=>s.remove(),1450);
+}
+
+// ══════════════════════ TURN PIPS ══════════════════════
+function renderTurnPips(){
+  const c=document.getElementById('tpips'); c.innerHTML='';
+  S.order.forEach((x,i)=>{
+    const isAct=i===S.turnIdx%Math.max(1,S.order.length);
+    const p=document.createElement('div');
+    p.className='tp'+(isAct&&x.side==='ally'?' tpa':isAct&&x.side==='enemy'?' tpe':'')+(x.dead?' tpd':'');
+    p.innerHTML=`<span class="tpi">${x.portrait}</span><span>${x.name.split(' ')[0].substring(0,5)}</span>`;
+    c.appendChild(p);
+  });
+}
+
+// ══════════════════════ LOG ══════════════════════
+function addLogs(arr){ arr.forEach(e=>addLog(e.c,e.t)); }
+function addLog(cls,text){
+  const c=document.getElementById('cl');
+  const d=document.createElement('div'); d.className='le '+cls; d.innerHTML=text;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+
+// ══════════════════════ UTIL ══════════════════════
+function rng(n){ return Math.floor(Math.random()*n)+1; }
+
+// ══════════════════════ COMBAT MATH ══════════════════════
+// Gear bonuses (mirrors the inventory table on the dashboard).
+const GEAR_STATS = {
+  I02:{atk:8}, I06:{atk:3},            // weapons
+  I03:{def:6}, I07:{def:2},            // armor
+  I04:{def:1}, I08:{def:1},            // boots / cloak
+};
+// "1d6 · Slash" -> rolls 1d6. Falls back to 1d6 if the text has no dice.
+function rollDice(sub){
+  const m=/(\d+)d(\d+)/.exec(sub||'');
+  const n=m?+m[1]:1, sides=m?+m[2]:6;
+  let t=0; for(let i=0;i<n;i++) t+=rng(sides);
+  return t;
+}
+// One attack. Damage = weapon dice + ATK (+weapon bonus) - half the target's DEF.
+// SPD: a faster target dodges more. LCK: more luck, more crits (x1.5 damage).
+function calcHit(att,def,weapon){
+  const atk=(att.atk??att.level??0)+((weapon&&weapon.bonus)||0);
+  const surge=!!att.guaranteedCrit;    // Black-Gold Coin: next hit can't miss and always crits
+  const missCh=Math.min(.25,Math.max(.03,.05+((def.spd||0)-(att.spd||0))*.02));
+  if(!surge&&Math.random()<missCh) return {miss:true,dmg:0,crit:false};
+  att.guaranteedCrit=false;
+  const crit=surge||Math.random()<Math.min(.4,.05+(att.lck||0)*.01);
+  let dmg=rollDice(weapon&&weapon.sub)+atk-Math.floor((def.def||0)/2);
+  if(crit) dmg=Math.round(dmg*1.5);
+  return {miss:false,crit,dmg:Math.max(1,dmg)};
+}
+
+// init() is called from startCombat() — triggered by the intro overlay button
+</script>
+</body>
+</html>

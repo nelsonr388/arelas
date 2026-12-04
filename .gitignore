@@ -1,0 +1,7 @@
+# not part of the game's source
+node_modules/
+dist/
+.DS_Store
+*.tmp
+.fuse_hidden*
+*.bak-*
