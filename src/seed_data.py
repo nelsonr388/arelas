@@ -10,7 +10,7 @@ Usage (from inside arelas-app folder):
 Requires: pip3 install pandas openpyxl
 """
 
-import json, os, sys, pandas as pd
+import json, os, re, sys, pandas as pd
 
 # ── Paths ──────────────────────────────────────────────────────────
 SCRIPT_DIR  = os.path.dirname(os.path.abspath(__file__))
@@ -49,7 +49,7 @@ def boss_rows():
     result = []
     for _, row in df.iterrows():
         bid = str(row[0]) if row[0] else ''
-        if bid.startswith('B') or bid.startswith('MB'):
+        if re.fullmatch(r'(B|MB)\d+', bid):   # real boss ids only — skips the repeated header rows
             d = {cols[i]: clean(row[i]) for i in range(min(len(cols), len(row)))}
             result.append(d)
     return result

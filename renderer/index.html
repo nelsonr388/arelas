@@ -1745,6 +1745,7 @@ function openAreaModal(a) {
   const hasMissions = a.missions.length > 0;
   const hasChars = a.chars.length > 0;
   const hasShops = a.shops.length > 0;
+  const _challenges = (window._bosses || []).filter(b => b.areas.includes(a.id));
   const _diffColors = {'Beginner':'#50985A','Easy':'#3A8A9A','Medium':'#8888CC','Hard':'#C8A040','Dangerous':'#D07040','Elite':'#C03030'};
   const _dColor = _diffColors[a.difficulty] || '#5A6A85';
   box.innerHTML = `
@@ -1779,6 +1780,20 @@ function openAreaModal(a) {
         <div style="background:#0A0F1A;border:1px solid #1E2840;border-radius:4px;padding:8px">
           <div style="font-size:13px;font-weight:bold;color:#C8D4E8;margin-bottom:5px">👤 Characters Present</div>
           <div style="display:flex;gap:5px;flex-wrap:wrap">${a.chars.map(c=>`<span style="background:#141A2A;border:1px solid #2A3854;border-radius:3px;padding:2px 8px;font-size:12px;color:#C8D4E8">${c}</span>`).join('')}</div>
+        </div>` : ''}
+      ${_challenges.length ? `
+        <div style="background:#140A0A;border:1px solid #5A2020;border-radius:4px;padding:8px">
+          <div style="font-size:13px;font-weight:bold;color:#E06060;margin-bottom:6px">⚔ Challenges Here</div>
+          ${_challenges.map(b => {
+            const locked = playerLevel < b.minLevel;
+            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+              <div style="min-width:0">
+                <div style="font-size:13px;font-weight:bold;color:${b.isBoss ? '#E0A040' : '#C8D4E8'}">${b.isBoss ? '👑 ' : ''}${b.name}</div>
+                <div style="font-size:11px;color:#5A6A85">${b.title} · Rec. Lv ${b.recLevel}${b.defeated ? ' · <span style="color:#50985A">✓ defeated</span>' : ''}</div>
+                <div style="font-size:11px;color:#C8A040">${b.defeated ? 'Rematch — no reward' : '💰 ' + b.coin + 'g · +' + b.xp + ' XP'}</div>
+              </div>
+              <button onclick="challengeBoss('${b.id}')" style="flex-shrink:0;background:${locked ? '#0F1420' : '#200808'};border:1px solid ${locked ? '#2A3854' : '#C03030'};border-radius:4px;padding:4px 12px;font-size:12px;font-weight:bold;color:${locked ? '#5A6A85' : '#E06060'};cursor:pointer;font-family:inherit">${locked ? '🔒 Lv ' + b.minLevel : '⚔ Challenge'}</button>
+            </div>`; }).join('')}
         </div>` : ''}
       ${hasShops ? `
         <div style="background:#0A0F1A;border:1px solid #1E2840;border-radius:4px;padding:8px">
@@ -1839,6 +1854,18 @@ async function beginCombat(setup) {
     return;
   }
   setTimeout(() => { window.location.href = 'combat.html'; }, 400);
+}
+
+// Boss and mini-boss challenges, started from an area's pop-up.
+function challengeBoss(id) {
+  const b = (window._bosses || []).find(x => x.id === id);
+  if (!b || !_currentArea) return;
+  if (playerLevel < b.minLevel) { showToast(b.name + " can't be fought until level " + b.minLevel + '.', 'error'); return; }
+  if (playerLevel < b.recLevel - 2 &&
+      !confirm(b.name + ' is recommended for level ' + b.recLevel + ' and you are level ' + playerLevel + '. Fight anyway?')) return;
+  closeModalDirect();
+  addLog('⚔', 'You challenge ' + b.name + ' in ' + _currentArea.name + '.', 'var(--red2)');
+  beginCombat({ area: _currentArea.name, bossId: id, difficulty: 'Hard' });
 }
 
 function launchCombat() {
@@ -5355,6 +5382,8 @@ async function initFromDB() {
   // ── Results of the fight we just returned from ──────────────
   // The main process already applied HP, coin, XP and penalties to the save.
   // Here we only read the summary so we can tell the player what happened.
+  try { window._bosses = await window.arelas.getBosses(); }
+  catch(e) { console.warn('[Arelas] getBosses failed', e); window._bosses = []; }
   let pendingCombat = null;
   try { pendingCombat = await window.arelas.getPendingCombat(); }
   catch(e) { console.warn('[Arelas] getPendingCombat failed', e); }
@@ -5445,6 +5474,7 @@ async function initFromDB() {
       if (c.fell) addLog('🩹', `${c.name} was knocked out and is laid up for 2 days.`, 'var(--red2)');
       else if (c.hpPct < 100) addLog('🩹', `${c.name} came out of the fight at ${c.hpPct}% health.`, 'var(--muted)');
     });
+    if (pc.bossDefeated) addLog('👑', pc.bossDefeated.firstTime ? 'Boss defeated for the first time!' : 'Rematch won — but there is nothing left to take.', 'var(--gold)');
     if (pc.outcome === 'victory') {
       if (pc.coin > 0) addLog('🪙', `+${pc.coin} coin looted in combat.`, 'var(--gold)');
       if (pc.xp > 0)   addLog('✦', `+${pc.xp} XP from combat.`, 'var(--teal2)');

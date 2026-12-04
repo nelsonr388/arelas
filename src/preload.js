@@ -19,6 +19,10 @@ contextBridge.exposeInMainWorld('arelas', {
   // ── Errors ──────────────────────────────────────────────────────
   onError:        (cb)           => { errorListeners.push(cb); },
 
+  // ── Bosses ──────────────────────────────────────────────────────
+  getBosses:      ()             => invoke('bosses:get'),
+  getBoss:        (id)           => invoke('bosses:getOne', id),
+
   // ── Combat hand-off ─────────────────────────────────────────────
   startCombat:    (setup)        => invoke('combat:start', setup),
   getCombatSetup: ()             => invoke('combat:getSetup'),

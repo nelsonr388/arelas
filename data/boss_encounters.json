@@ -1,0 +1,1069 @@
+{
+ "B03": {
+  "hp": 220,
+  "phases": [
+   {
+    "label": "Standard heavy"
+   },
+   {
+    "label": "Pit Rules — Fangsmen lieutenants arrive",
+    "at": 0.5,
+    "fx": {
+     "summon": [
+      {
+       "name": "Fangsmen Lieutenant",
+       "count": 2,
+       "power": 0.45
+      }
+     ]
+    },
+    "log": "Vorrigan bellows for the Pit — two Fangsmen lieutenants step in!"
+   },
+   {
+    "label": "Berserker",
+    "at": 0.2,
+    "fx": {
+     "atk": 8,
+     "def": -4
+    }
+   }
+  ],
+  "areas": [
+   "A04"
+  ],
+  "coin": 800,
+  "xp": 392,
+  "recLevel": 12
+ },
+ "B04": {
+  "opener": true,
+  "onHit": {
+   "status": "poison",
+   "chance": 0.4
+  },
+  "escorts": [
+   {
+    "name": "Body Double",
+    "count": 1,
+    "power": 0.7
+   }
+  ],
+  "phases": [
+   {
+    "label": "Decoy — fighting through a body double"
+   },
+   {
+    "label": "Cassia enters the fight",
+    "escortsLost": "all",
+    "fx": {
+     "spd": 5,
+     "onHit": {
+      "status": "poison",
+      "chance": 0.65
+     }
+    },
+    "log": "The double falls. Cassia steps out of the shadows — both blades poisoned."
+   },
+   {
+    "label": "Vanish attempt",
+    "at": 0.3,
+    "fx": {
+     "parry": 0.35
+    },
+    "log": "Cassia melts into the crowd — hard to pin down!"
+   }
+  ],
+  "areas": [
+   "A09",
+   "A15",
+   "A18"
+  ],
+  "coin": 600,
+  "xp": 364,
+  "recLevel": 11
+ },
+ "B06": {
+  "fireMult": 1.5,
+  "escorts": [
+   {
+    "name": "Corpse Construct",
+    "count": 2,
+    "power": 0.4
+   }
+  ],
+  "phases": [
+   {
+    "label": "Constructs shield him"
+   },
+   {
+    "label": "Merging with the constructs",
+    "at": 0.6,
+    "fx": {
+     "heal": 0.2,
+     "summon": [
+      {
+       "name": "Corpse Construct",
+       "count": 2,
+       "power": 0.4
+      }
+     ]
+    },
+    "log": "Orin drags the constructs into himself — and rises stronger."
+   },
+   {
+    "label": "The entity weakens",
+    "at": 0.2,
+    "fx": {
+     "def": -6
+    },
+    "log": "The thing inside Orin shudders. His guard drops."
+   }
+  ],
+  "areas": [
+   "A12"
+  ],
+  "coin": 500,
+  "xp": 252,
+  "recLevel": 7
+ },
+ "B07": {
+  "fireMult": 0,
+  "onHit": {
+   "status": "fire",
+   "chance": 0.8
+  },
+  "escorts": [
+   {
+    "name": "Emberborn Bomber",
+    "count": 2,
+    "power": 0.35
+   }
+  ],
+  "phases": [
+   {
+    "label": "Rael and his bombers"
+   },
+   {
+    "label": "The environment ignites",
+    "at": 0.5,
+    "fx": {
+     "env": 5
+    },
+    "log": "Fire spreads across the room — everyone burns each round!"
+   },
+   {
+    "label": "Detonation",
+    "at": 0.2,
+    "fx": {
+     "atk": 6,
+     "env": 8
+    },
+    "log": "Rael arms a charge. The whole place is about to go up!"
+   }
+  ],
+  "areas": [
+   "A02",
+   "A11"
+  ],
+  "coin": 550,
+  "xp": 336,
+  "recLevel": 10
+ },
+ "B08": {
+  "escorts": [
+   {
+    "name": "Tribune Guard",
+    "count": 2,
+    "power": 0.55
+   }
+  ],
+  "phases": [
+   {
+    "label": "Shield and guards"
+   },
+   {
+    "label": "Aggressive flanking",
+    "escortsLost": "all",
+    "fx": {
+     "spd": 4,
+     "atk": 3,
+     "def": -4
+    },
+    "log": "With his guards down, Vael abandons formation and flanks."
+   },
+   {
+    "label": "Forum reinforcements",
+    "at": 0.25,
+    "fx": {
+     "summon": [
+      {
+       "name": "Forum Reinforcement",
+       "count": 2,
+       "power": 0.4
+      }
+     ]
+    },
+    "log": "Vael signals the Forum — reinforcements pour in!"
+   }
+  ],
+  "areas": [
+   "A08"
+  ],
+  "coin": 650,
+  "xp": 308,
+  "recLevel": 9
+ },
+ "B10": {
+  "minLevel": 18,
+  "hp": 380,
+  "atk": 36,
+  "escorts": [
+   {
+    "name": "Faction Agent",
+    "count": 3,
+    "power": 0.5
+   }
+  ],
+  "phases": [
+   {
+    "label": "Pell and his agents"
+   },
+   {
+    "label": "Pell steps in",
+    "escortsLost": "all",
+    "fx": {
+     "atk": 4,
+     "spd": 3
+    },
+    "log": "His agents fall. Pell finally moves himself."
+   },
+   {
+    "label": "Cornered",
+    "at": 0.3,
+    "fx": {
+     "atk": 4
+    },
+    "log": "Pell stops smiling."
+   }
+  ],
+  "areas": [
+   "A23"
+  ],
+  "coin": 2000,
+  "xp": 504,
+  "recLevel": 18,
+  "def": 26,
+  "spd": 20
+ },
+ "MB01": {
+  "phases": [
+   {
+    "label": "Standard brawl"
+   },
+   {
+    "label": "Hidden knife",
+    "at": 0.4,
+    "fx": {
+     "onHit": {
+      "status": "poison",
+      "chance": 0.5
+     }
+    },
+    "log": "Rex pulls a knife dripping with Fangsmen toxin."
+   }
+  ],
+  "areas": [
+   "A04"
+  ],
+  "coin": 200,
+  "xp": 160,
+  "recLevel": 8
+ },
+ "MB02": {
+  "hp": 160,
+  "grab": 0.25,
+  "phases": [
+   {
+    "label": "Overwhelm"
+   }
+  ],
+  "areas": [
+   "A04",
+   "A12"
+  ],
+  "coin": 150,
+  "xp": 144,
+  "recLevel": 7
+ },
+ "MB04": {
+  "onHit": {
+   "status": "poison",
+   "chance": 0.45
+  },
+  "escorts": [
+   {
+    "name": "Ledger Agent",
+    "count": 2,
+    "power": 0.5
+   }
+  ],
+  "phases": [
+   {
+    "label": "Agents forward, widow at range"
+   },
+   {
+    "label": "The Widow advances",
+    "escortsLost": 1,
+    "fx": {
+     "atk": 3,
+     "spd": -3
+    },
+    "log": "An agent drops — the Widow draws her poisoned blade."
+   }
+  ],
+  "areas": [
+   "A09",
+   "A22"
+  ],
+  "coin": 220,
+  "xp": 128,
+  "recLevel": 6
+ },
+ "MB05": {
+  "onHit": {
+   "status": "poison",
+   "chance": 0.4
+  },
+  "phases": [
+   {
+    "label": "Slipping away"
+   },
+   {
+    "label": "Smoke bomb",
+    "at": 0.5,
+    "fx": {
+     "parry": 0.25
+    },
+    "log": "Fenn throws a smoke bomb — hard to hit!"
+   }
+  ],
+  "areas": [
+   "A05",
+   "A27"
+  ],
+  "coin": 200,
+  "xp": 112,
+  "recLevel": 5
+ },
+ "MB06": {
+  "phases": [
+   {
+    "label": "Sizing you up"
+   },
+   {
+    "label": "Full engagement",
+    "at": 0.5,
+    "fx": {
+     "atk": 3
+    },
+    "log": "The Ghost stops holding back."
+   }
+  ],
+  "areas": [],
+  "coin": 144,
+  "xp": 144,
+  "recLevel": 7
+ },
+ "MB08": {
+  "onHit": {
+   "status": "poison",
+   "chance": 0.4
+  },
+  "phases": [
+   {
+    "label": "Reactive — punishes overcommitting",
+    "fx": {
+     "counter": 0.4
+    }
+   },
+   {
+    "label": "Restraint lifts",
+    "at": 0.5,
+    "fx": {
+     "counter": 0,
+     "atk": 4
+    },
+    "log": "Maeron drops the patience and attacks."
+   }
+  ],
+  "areas": [
+   "A06",
+   "A13"
+  ],
+  "coin": 230,
+  "xp": 160,
+  "recLevel": 8
+ },
+ "MB10": {
+  "escorts": [
+   {
+    "name": "Corpse Construct",
+    "count": 1,
+    "power": 0.4
+   }
+  ],
+  "summonPerRound": {
+   "name": "Corpse Construct",
+   "power": 0.35,
+   "max": 3
+  },
+  "phases": [
+   {
+    "label": "Constructs forward"
+   },
+   {
+    "label": "Mira panics",
+    "at": 0.6,
+    "fx": {
+     "atk": 2
+    },
+    "log": "Mira starts hurling necrotic bolts herself."
+   },
+   {
+    "label": "Last stand",
+    "at": 0.25,
+    "fx": {
+     "heal": 0.15
+    },
+    "log": "Mira merges with her last construct!"
+   }
+  ],
+  "areas": [
+   "A12",
+   "A29"
+  ],
+  "coin": 200,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB11": {
+  "onHit": {
+   "status": "fire",
+   "chance": 0.35
+  },
+  "phases": [
+   {
+    "label": "Trap zone — burning ground",
+    "fx": {
+     "env": 5
+    }
+   },
+   {
+    "label": "Traps burned out",
+    "at": 0.5,
+    "fx": {
+     "env": 0
+    },
+    "log": "The traps are spent. Jack fights with torch and blade."
+   }
+  ],
+  "areas": [
+   "A02",
+   "A28"
+  ],
+  "coin": 170,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB12": {
+  "onHit": {
+   "status": "poison",
+   "chance": 0.5
+  },
+  "phases": [
+   {
+    "label": "Plague clouds",
+    "fx": {
+     "env": 3
+    }
+   },
+   {
+    "label": "Self-dosing",
+    "at": 0.35,
+    "fx": {
+     "atk": 5,
+     "spd": 3
+    },
+    "log": "Veen gulps down a stimulant — wild-eyed and fast!"
+   }
+  ],
+  "areas": [
+   "A12",
+   "A21"
+  ],
+  "coin": 160,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB13": {
+  "phases": [
+   {
+    "label": "Judgement"
+   }
+  ],
+  "areas": [
+   "A09",
+   "A16"
+  ],
+  "coin": 200,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB14": {
+  "phases": [
+   {
+    "label": "Pure counter",
+    "fx": {
+     "counter": 0.4
+    }
+   },
+   {
+    "label": "The Witness initiates",
+    "at": 0.5,
+    "fx": {
+     "counter": 0,
+     "atk": 4
+    },
+    "log": "The Witness stops answering and starts attacking."
+   }
+  ],
+  "areas": [],
+  "coin": 190,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB15": {
+  "escorts": [
+   {
+    "name": "Greyblood",
+    "count": 4,
+    "power": 0.35
+   }
+  ],
+  "phases": [
+   {
+    "label": "The full mob"
+   },
+   {
+    "label": "Demi fights directly",
+    "escortsLost": 2,
+    "fx": {
+     "atk": 3,
+     "spd": 3
+    },
+    "log": "The mob thins out — Demi gets scrappy and fast."
+   }
+  ],
+  "areas": [
+   "A01"
+  ],
+  "coin": 150,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB16": {
+  "phases": [
+   {
+    "label": "Dirty fighting"
+   }
+  ],
+  "areas": [
+   "A01",
+   "A19"
+  ],
+  "coin": 120,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB17": {
+  "onHit": {
+   "status": "fire",
+   "chance": 0.6
+  },
+  "phases": [
+   {
+    "label": "Pursuit"
+   },
+   {
+    "label": "Pain marks",
+    "at": 0.5,
+    "fx": {
+     "atk": 4,
+     "def": -3
+    },
+    "log": "Thorne triggers the marks on his own skin!"
+   }
+  ],
+  "areas": [
+   "A10",
+   "A25"
+  ],
+  "coin": 180,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB18": {
+  "phases": [
+   {
+    "label": "Predicting your moves",
+    "fx": {
+     "parry": 0.5
+    }
+   },
+   {
+    "label": "Prediction fails",
+    "at": 0.65,
+    "fx": {
+     "parry": 0
+    },
+    "log": "Ynna loses the thread. Her reading fails."
+   }
+  ],
+  "areas": [
+   "A14"
+  ],
+  "coin": 160,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB20": {
+  "hp": 180,
+  "phases": [
+   {
+    "label": "Immovable"
+   }
+  ],
+  "areas": [
+   "A30"
+  ],
+  "coin": 160,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB21": {
+  "escorts": [
+   {
+    "name": "Chain Guard",
+    "count": 3,
+    "power": 0.4
+   }
+  ],
+  "phases": [
+   {
+    "label": "Guards hold you, Brek whips"
+   },
+   {
+    "label": "Brek is angry",
+    "escortsLost": "all",
+    "fx": {
+     "atk": 3,
+     "spd": 2
+    },
+    "log": "The guards are down — Brek comes in swinging."
+   }
+  ],
+  "areas": [
+   "A20",
+   "A25"
+  ],
+  "coin": 190,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB22": {
+  "escorts": [
+   {
+    "name": "Red Feathers Guard",
+    "count": 3,
+    "power": 0.5
+   }
+  ],
+  "phases": [
+   {
+    "label": "Escort engaged"
+   },
+   {
+    "label": "Slipping out",
+    "escortsLost": "all",
+    "fx": {
+     "parry": 0.4
+    },
+    "log": "The Handler bolts for the dock tunnels!"
+   }
+  ],
+  "areas": [
+   "A03",
+   "A27"
+  ],
+  "coin": 220,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB23": {
+  "escorts": [
+   {
+    "name": "Ashweaver Rebel",
+    "count": 2,
+    "power": 0.45
+   }
+  ],
+  "phases": [
+   {
+    "label": "Rebels flank"
+   },
+   {
+    "label": "Maren commits",
+    "escortsLost": "all",
+    "fx": {
+     "atk": 2
+    },
+    "log": "Maren drops the plan and fights."
+   }
+  ],
+  "areas": [
+   "A02",
+   "A11"
+  ],
+  "coin": 140,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB25": {
+  "escorts": [
+   {
+    "name": "Row Lantern Actor",
+    "count": 2,
+    "power": 0.6
+   }
+  ],
+  "phases": [
+   {
+    "label": "Three identical fighters"
+   },
+   {
+    "label": "The performance ends",
+    "escortsLost": "all",
+    "fx": {
+     "atk": 4
+    },
+    "log": "Quillen drops the act — and the knife skill is real."
+   }
+  ],
+  "areas": [
+   "A05",
+   "A06"
+  ],
+  "coin": 200,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB27": {
+  "escorts": [
+   {
+    "name": "Red Feathers Soldier",
+    "count": 2,
+    "power": 0.55
+   }
+  ],
+  "phases": [
+   {
+    "label": "Shield wall",
+    "fx": {
+     "def": 4
+    }
+   },
+   {
+    "label": "The wall breaks",
+    "escortsLost": 1,
+    "fx": {
+     "def": -4,
+     "spd": 3,
+     "atk": 2
+    },
+    "log": "A soldier falls — Veth breaks formation, faster and angrier."
+   }
+  ],
+  "areas": [
+   "A07",
+   "A16"
+  ],
+  "coin": 250,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB28": {
+  "lck": 25,
+  "phases": [
+   {
+    "label": "Measured"
+   },
+   {
+    "label": "Full aggression",
+    "at": 0.4,
+    "fx": {
+     "atk": 4,
+     "spd": 3
+    },
+    "log": "Kael nods once — and stops holding back."
+   }
+  ],
+  "areas": [
+   "A09",
+   "A18"
+  ],
+  "coin": 280,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB29": {
+  "onHit": {
+   "status": "poison",
+   "chance": 0.3
+  },
+  "phases": [
+   {
+    "label": "Gas-filled room",
+    "fx": {
+     "env": 3
+    }
+   },
+   {
+    "label": "Gas thinned",
+    "at": 0.6,
+    "fx": {
+     "env": 0
+    },
+    "log": "The fumes clear. Trenn is just a man with a knife."
+   }
+  ],
+  "areas": [
+   "A05",
+   "A23"
+  ],
+  "coin": 230,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB30": {
+  "onHit": {
+   "status": "random",
+   "chance": 0.5
+  },
+  "phases": [
+   {
+    "label": "Unstable compounds"
+   },
+   {
+    "label": "Reckless dose",
+    "at": 0.5,
+    "fx": {
+     "atk": 6,
+     "spd": 4,
+     "selfDmg": 6
+    },
+    "log": "The Brewer downs a compound — stronger, but it's burning him up."
+   }
+  ],
+  "areas": [
+   "A15",
+   "A28"
+  ],
+  "coin": 180,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB31": {
+  "phases": [
+   {
+    "label": "Dance — disorienting",
+    "fx": {
+     "parry": 0.4
+    }
+   },
+   {
+    "label": "Mask off",
+    "at": 0.4,
+    "fx": {
+     "parry": 0,
+     "atk": 4
+    },
+    "log": "Lorei tears off the mask — the spell breaks, the anger doesn't."
+   }
+  ],
+  "areas": [
+   "A13",
+   "A23"
+  ],
+  "coin": 220,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB32": {
+  "phases": [
+   {
+    "label": "Fast and furious"
+   }
+  ],
+  "areas": [
+   "A18",
+   "A26"
+  ],
+  "coin": 136,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB33": {
+  "phases": [
+   {
+    "label": "Methodical pressure"
+   },
+   {
+    "label": "Pure defence",
+    "at": 0.4,
+    "fx": {
+     "def": 6,
+     "atk": -4
+    },
+    "log": "The Champion plants his shield and waits for a mistake."
+   }
+  ],
+  "areas": [
+   "A17"
+  ],
+  "coin": 350,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB34": {
+  "phases": [
+   {
+    "label": "Dominant"
+   }
+  ],
+  "areas": [
+   "A23"
+  ],
+  "coin": 500,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB35": {
+  "escorts": [
+   {
+    "name": "Watch Officer",
+    "count": 2,
+    "power": 0.5
+   }
+  ],
+  "phases": [
+   {
+    "label": "Officers forward"
+   },
+   {
+    "label": "Dross fights solo",
+    "escortsLost": "all",
+    "fx": {
+     "atk": 3
+    },
+    "log": "His officers fall. Dross draws his own blade."
+   }
+  ],
+  "areas": [
+   "A08",
+   "A10"
+  ],
+  "coin": 200,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB36": {
+  "escorts": [
+   {
+    "name": "Tribune",
+    "count": 2,
+    "power": 0.55
+   }
+  ],
+  "phases": [
+   {
+    "label": "Tribune formation",
+    "fx": {
+     "def": 4
+    }
+   },
+   {
+    "label": "Formation broken",
+    "escortsLost": "all",
+    "fx": {
+     "def": -4,
+     "atk": 2,
+     "spd": -2
+    },
+    "log": "The formation shatters — Olem fights alone, slower but furious."
+   }
+  ],
+  "areas": [
+   "A07",
+   "A16"
+  ],
+  "coin": 280,
+  "xp": 136,
+  "recLevel": 6
+ },
+ "MB37": {
+  "phases": [
+   {
+    "label": "Mirroring you"
+   },
+   {
+    "label": "Suppressing luck",
+    "at": 0.5,
+    "fx": {
+     "atk": 3
+    },
+    "log": "The Seeker turns on your luck itself."
+   }
+  ],
+  "areas": [],
+  "coin": 0,
+  "xp": 120,
+  "recLevel": 6
+ },
+ "MB40": {
+  "phases": [
+   {
+    "label": "Testing you"
+   },
+   {
+    "label": "Adapting",
+    "at": 0.5,
+    "fx": {
+     "parry": 0.25
+    },
+    "log": "The Orphan King has read your moves — they land softer now."
+   },
+   {
+    "label": "Offering terms",
+    "at": 0.2,
+    "log": "He lowers his guard. 'Enough. Let's talk.'"
+   }
+  ],
+  "areas": [
+   "A01",
+   "A12"
+  ],
+  "coin": 200,
+  "xp": 136,
+  "recLevel": 6
+ }
+}

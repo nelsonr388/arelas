@@ -9,6 +9,7 @@ const SAVE_TMPL    = path.join(DATA_DIR, 'save_template.json');// bundled defaul
 
 let saveFile;        // path to active slot file — set by loadSlot()
 let gameData;        // static content — loaded once at startup
+let bossEnc = {};    // hand-authored boss fight definitions (data/boss_encounters.json)
 let saveData;        // live player state — loaded and saved on changes
 let currentSlot = 1; // which slot (1/2/3) is active
 
@@ -76,6 +77,8 @@ function writeJSON(filePath, obj) {
 
 function initData() {
   gameData = loadJSON(GAME_DATA);
+  try { bossEnc = loadJSON(path.join(DATA_DIR, 'boss_encounters.json')); }
+  catch (e) { console.warn('[Arelas] boss_encounters.json missing or invalid:', e.message); bossEnc = {}; }
   console.log('[Arelas] Game data loaded:', Object.keys(gameData).join(', '));
   // Default to slot 1 on startup; renderer slot picker can switch before initFromDB runs
   loadSlot(1);
@@ -473,6 +476,30 @@ ipcMain.handle('slots:delete', (_, n) => {
 // Nothing travels through the browser's localStorage any more.
 let combatSetup = null;
 
+// ── Bosses ──────────────────────────────────────────────────────────────────
+// Stats and story text come from the spreadsheet (game_data.json bosses);
+// escorts, phases and tricks come from boss_encounters.json.
+const bossDefeated = id => !!((saveData.story_flags || {})['boss_defeated_' + id]);
+
+function bossView(id) {
+  const row = (gameData.bosses || []).find(b => b.boss_id === id);
+  const enc = bossEnc[id];
+  if (!row || !enc) return null;
+  return { boss: row, enc, defeated: bossDefeated(id) };
+}
+
+ipcMain.handle('bosses:get', () => Object.keys(bossEnc).map(id => {
+  const v = bossView(id); if (!v) return null;
+  return {
+    id, name: v.boss.name, title: v.boss.title, areas: v.enc.areas || [],
+    recLevel: v.enc.recLevel, minLevel: v.enc.minLevel || 0,
+    coin: v.enc.coin, xp: v.enc.xp, defeated: v.defeated,
+    isBoss: id.startsWith('B') && !id.startsWith('MB'),
+  };
+}).filter(Boolean));
+
+ipcMain.handle('bosses:getOne', (_, id) => bossView(id));
+
 ipcMain.handle('combat:start', (_, setup = {}) => {
   combatSetup = {
     area:         setup.area         || 'Bone Alley',
@@ -481,6 +508,8 @@ ipcMain.handle('combat:start', (_, setup = {}) => {
     missionId:    setup.missionId    || null,
     missionTitle: setup.missionTitle || null,
     returnTab:    setup.returnTab    || null,
+    bossId:       setup.bossId       || null,
+    bossRematch:  setup.bossId ? bossDefeated(setup.bossId) : false,   // a beaten boss pays nothing again
   };
   return { ok: true };
 });
@@ -536,6 +565,12 @@ ipcMain.handle('combat:finish', (_, r = {}) => {
     out.coin = whole(r.coin);
     p.coin = (p.coin || 0) + out.coin;
     out.crew = applyCrewResults(r.crew);
+    if (setup.bossId) {
+      const first = !bossDefeated(setup.bossId);
+      if (!saveData.story_flags) saveData.story_flags = {};
+      saveData.story_flags['boss_defeated_' + setup.bossId] = true;
+      out.bossDefeated = { id: setup.bossId, firstTime: first };
+    }
     if (setup.missionId) {
       // Mission rewards are applied by the dashboard (completeMission); don't double-pay XP.
       out.missionCompleted = setup.missionId;

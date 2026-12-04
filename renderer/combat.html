@@ -736,7 +736,7 @@ function buildCrewAlly(saveEntry, rosterDef) {
 let ENEMIES = []; // populated dynamically from game_data.json
 const LAID_UP = [];   // crew who can't fight today (knocked out earlier)
 // Fight setup — filled in from the main process by loadCombatData(); these are only fallbacks.
-let SETUP = { area:'Bone Alley', difficulty:'Medium', playerLevel:1, missionId:null, missionTitle:null };
+let SETUP = { area:'Bone Alley', difficulty:'Medium', playerLevel:1, missionId:null, missionTitle:null, bossId:null, bossRematch:false };
 // ══════════════════════ STATE ══════════════════════
 const S = {
   round:1, turnIdx:0,
@@ -905,13 +905,13 @@ function renderIntroEnemies(enemies, enc) {
   const box = document.getElementById('intro-enemies');
   box.innerHTML = '<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mt);margin-bottom:6px">Known Threats</div>';
   enemies.forEach(e => {
-    const cls = e.type === 'miniboss' ? 'ie-card ie-boss' : 'ie-card';
+    const cls = (e.type === 'miniboss' || e.type === 'boss') ? 'ie-card ie-boss' : 'ie-card';
     box.innerHTML += `<div class="${cls}">
       <div class="ie-port">${e.portrait}</div>
       <div class="ie-info">
         <div class="ie-name">${e.name}</div>
         <div class="ie-title">${e.title}</div>
-        <div class="ie-lv">Lv.${e.level} · HP ${e.maxHp} · ${e.type === 'miniboss' ? 'Mini-Boss' : 'Normal'}</div>
+        <div class="ie-lv">Lv.${e.level} · HP ${e.maxHp} · ${e.type === 'boss' ? 'BOSS' : e.type === 'miniboss' ? 'Mini-Boss' : 'Normal'}</div>
       </div>
     </div>`;
   });
@@ -1144,6 +1144,21 @@ async function loadCombatData() {
   }
   ALLIES.unshift(charles); // Charles always first
 
+  // ── Boss fight (chosen from the map) ──────────────────────────────────────
+  if (SETUP.bossId) {
+    try {
+      const built = await buildBoss(SETUP.bossId);
+      if (built) {
+        ENC.title   = built.title.toUpperCase();
+        ENC.canFlee = false;
+        ENEMIES = built.enemies;
+        renderIntroEnemies(ENEMIES, built.enc);
+        ENC.fleeLock = 'Cannot flee — boss battle';
+        return;
+      }
+    } catch(e) { console.warn('[Combat] Could not build boss fight, using a normal encounter:', e); }
+  }
+
   // ── Mission-specific encounter (deterministic, not random) ────────────────
   if (missionId && MISSION_ENCOUNTERS[missionId]) {
     const enc = MISSION_ENCOUNTERS[missionId];
@@ -1292,6 +1307,7 @@ function renderEnemies(){
       ${status}
       ${!e.hidden?`<div style="font-size:10px;color:var(--mt);text-align:center;margin-top:2px">${gear}</div>`:''}
     `;
+    if(e.dead){ const o=document.createElement('div'); o.className='death-o'; o.innerHTML='<span>☠</span><small>DEFEATED</small>'; div.appendChild(o); }
     if(!e.dead&&!e.hidden) div.addEventListener('click',()=>pickTarget(e.id));
     z.appendChild(div);
   });
@@ -1580,12 +1596,19 @@ function doAttack(ally,target){
     floatDmg('ecard-'+target.id,'MISS','miss');
     return;
   }
+  if(target.parry&&Math.random()<target.parry){
+    SFX.block();
+    addLog(src,`${ally.name} — ${wn}: ${target.name} <span class="lh">parries</span>.`);
+    floatDmg('ecard-'+target.id,'PARRIED','miss');
+    return;
+  }
   target.hp=Math.max(0,target.hp-hit.dmg);
   SFX.strike(weapon,hit.crit);
   addLog(src,`${ally.name} — ${wn}: <span class="lh">${hit.dmg} dmg</span> on ${target.name}${hit.crit?' — <b>CRITICAL!</b>':''}.`);
   floatDmg('ecard-'+target.id,hit.dmg,hit.crit?'crit':'dmg');
   updateEnemyHp(target);
   if(target.hp<=0){target.dead=true; killEnemy(target);}
+  else if(target.counter&&Math.random()<target.counter) counterStrike(target,ally);
   renderTargetList();
 }
 
@@ -1604,11 +1627,10 @@ function doItem(ally,item,targetId){
     addLog(src,`${ally.name} hurls a ${item.name}! Burning oil splashes all enemies.`);
     const fireDmg=rng(6)+4;
     ENEMIES.filter(e=>!e.dead&&!e.hidden).forEach(e=>{
-      e.hp=Math.max(0,e.hp-fireDmg);
-      addLog('le-e',`${e.name} takes <span class="lh">${fireDmg} fire dmg</span>. 🔥`);
-      floatDmg('ecard-'+e.id,fireDmg,'dmg');
-      // Add burning status
-      if(!e.status.find(s=>s.id==='fire')) e.status.push({id:'fire',label:'BURNING',cls:'sc-fire'});
+      const fd=Math.round(fireDmg*(e.fireMult??1));
+      e.hp=Math.max(0,e.hp-fd);
+      addLog('le-e',fd>0?`${e.name} takes <span class="lh">${fd} fire dmg</span>. 🔥`:`${e.name} is immune to fire!`);
+      if(fd>0){ floatDmg('ecard-'+e.id,fd,'dmg'); addStatus(e,'fire',3); }
       updateEnemyHp(e);
       if(e.hp<=0){e.dead=true;killEnemy(e);}
     });
@@ -1616,7 +1638,7 @@ function doItem(ally,item,targetId){
   } else if(item.type==='poison'){
     const target=ENEMIES.find(e=>e.id===targetId&&!e.dead&&!e.hidden)||ENEMIES.find(e=>!e.dead&&!e.hidden);
     if(!target){addLog('le-s','No valid target.'); return;}
-    if(!target.status.find(s=>s.id==='poison')) target.status.push({id:'poison',label:'POISON',cls:'sc-poison'});
+    addStatus(target,'poison',3);
     SFX.poison();
     addLog(src,`${ally.name} applies venom to blade — ${target.name} is now POISONED.`);
     floatDmg('ecard-'+target.id,'☠','enter');
@@ -1662,6 +1684,8 @@ function resolveRound(){
 
 function endRound(){
   if(S.over){ S.resolving=false; return; }
+  tickEffects();
+  if(S.over||ALLIES.every(a=>a.dead)||ENEMIES.every(e=>e.dead)){ S.resolving=false; return; }   // someone fell to the effects
   ALLIES.forEach(a=>{a.queuedAction=null;if(a.stunned)a.stunned=false;});
   S.round++;
   document.getElementById('rnum').textContent=S.round;
@@ -1688,6 +1712,8 @@ function enemyAct(e){
     floatDmg('acard-'+t.id,'MISS','miss');
     return;
   }
+  if(e.opener){ hit.dmg*=2; e.opener=false; addLog(cls,`${e.name} strikes before anyone can react!`); }
+  if(e.grab&&Math.random()<e.grab){ hit.dmg*=2; addLog(cls,`${e.name} grabs ${t.name} in a crushing hold!`); }
   let d=hit.dmg;
   // Apply defend reduction if the target chose to defend this round
   const isDefending = t.queuedAction && t.queuedAction.action==='defend';
@@ -1698,6 +1724,10 @@ function enemyAct(e){
   addLog(cls,`${e.name} strikes ${t.name} — <span class="lh">${d} dmg</span>${hit.crit?' — <b>CRITICAL!</b>':''}${dmgNote}.`);
   floatDmg('acard-'+t.id,d,hit.crit?'crit':'dmg');
   updateAllyHp(t);
+  if(e.onHit&&!isDefending&&t.hp>0&&Math.random()<e.onHit.chance){
+    let st=e.onHit.status; if(st==='random') st=Math.random()<.5?'poison':'fire';
+    if(addStatus(t,st,3)) addLog(cls,`${t.name} is now <b>${STATUS_META[st].label}</b>!`);
+  }
   if(t.hp<=0){t.dead=true;killAlly(t);}
 }
 
@@ -1723,6 +1753,7 @@ function killEnemy(e){
   // ── XP to all ──
   setTimeout(()=>grantXP(e.loot.xp),1100);
   renderTargetList();buildOrder();renderTurnPips();
+  ENEMIES.filter(b=>b.phaseDefs&&!b.dead).forEach(checkPhase);   // escorts falling can trigger a boss phase
   // ── Reinforcement trigger on first kill ──
   if(!S.firstDeath){ S.firstDeath=true; setTimeout(triggerReinforcement,1500); }
   // ── Victory check — fires after death animation, accounts for hidden enemies ──
@@ -1979,30 +2010,191 @@ function triggerReinforcement(){
 }
 
 // ══════════════════════ HP UPDATES ══════════════════════
-// Bosses and mini-bosses change as they are hurt: every phase makes them hit harder and move faster.
+// ══════════════════════ BOSS ENGINE ══════════════════════
+// Bosses come from the spreadsheet (stats, story) + data/boss_encounters.json
+// (escorts, phases, tricks). Anything without a definition gets a simple generic version.
+const ROMAN=['I','II','III','IV','V'];
+let EID=100;                                   // ids for enemies created mid-fight
+const STATUS_META={
+  fire:  {label:'BURNING', cls:'sc-fire',   dmg:4},
+  poison:{label:'POISON',  cls:'sc-poison', dmg:3},
+};
+// Adds (or refreshes) a damage-over-time status. Returns true if it is new.
+function addStatus(unit,id,turns){
+  const m=STATUS_META[id]; if(!m||unit.dead) return false;
+  unit.status=unit.status||[];
+  const ex=unit.status.find(s=>s.id===id);
+  if(ex){ ex.turns=Math.max(ex.turns||0,turns||3); return false; }
+  unit.status.push({id,label:m.label,cls:m.cls,turns:turns||3});
+  return true;
+}
+
+// A helper fighter built from the boss's own numbers (escorts and summons).
+function makeMinion(boss,def,i,isEscort){
+  const base=boss.base, p=def.power||.4;
+  const hp=Math.max(8,Math.round(base.hp*p)), atk=Math.max(2,Math.round(base.atk*(p+.1)));
+  const name=def.count>1?`${def.name} #${i+1}`:def.name;
+  const m={
+    id:'e'+(EID++), type:'normal', name, title:`${boss.name}'s ${def.name.toLowerCase()}`,
+    level:atk, atk, def:Math.max(0,Math.round(base.def*p)), spd:base.spd, lck:3,
+    hp, maxHp:hp, sta:Math.max(20,Math.floor(hp*.6)), maxSta:Math.max(20,Math.floor(hp*.6)),
+    portrait:getPortrait(def.name), faction:boss.faction, status:[], gear:[],
+    phases:null, dead:false, hidden:false,
+    loot:{xp:SETUP.bossRematch?0:Math.max(2,Math.round(boss.loot.xp*0.04)), coin:[0,SETUP.bossRematch?0:2], drops:[]},
+  };
+  if(isEscort) m.escortOf=boss.id; else m.summonedBy=boss.id;
+  return m;
+}
+// Brings new fighters into the battle (summons, reinforcements).
+function spawnMinions(boss,list,quiet){
+  const made=[];
+  (list||[]).forEach(def=>{
+    for(let i=0;i<(def.count||1);i++){
+      if(ENEMIES.filter(x=>!x.dead).length>=7) break;
+      const m=makeMinion(boss,{...def,count:def.count||1},i,false);
+      ENEMIES.push(m); made.push(m);
+    }
+  });
+  if(!made.length) return;
+  renderEnemies(); buildOrder(); renderTurnPips(); renderTargetList();
+  made.forEach(m=>floatDmg('ecard-'+m.id,'⚔ JOINS','enter'));
+  SFX.horn();
+  if(!quiet) addLog('le-b',`${made.map(m=>m.name).join(', ')} ${made.length>1?'join':'joins'} the fight!`);
+}
+
 function initPhases(e){
-  if(e.phases||(e.type!=='boss'&&e.type!=='miniboss')) return;
-  e.phaseAt = e.type==='boss' ? [.6,.3] : [.5];
-  e.phases = [{state:'on',label:'Phase I'}, ...e.phaseAt.map((t,i)=>({state:'',label:`Phase ${['II','III'][i]} · below ${Math.round(t*100)}% HP`}))];
+  if(!e.phaseDefs){
+    if(e.type!=='boss'&&e.type!=='miniboss') return;
+    const rage={atkPct:20,spd:1}, say='Enraged — hits harder and moves faster!';
+    e.phaseDefs = e.type==='boss'
+      ? [{label:'First blood'},{label:'Enraged',at:.6,fx:rage,log:say},{label:'Desperate',at:.3,fx:rage,log:say}]
+      : [{label:'First blood'},{label:'Enraged',at:.5,fx:rage,log:say}];
+  }
+  e.phases=e.phaseDefs.map((p,i)=>({state:i===0?'on':'',label:p.label}));
+  if(e.phaseDefs[0].fx) applyFx(e,e.phaseDefs[0].fx);
+}
+function escortsLostCount(e){ return ENEMIES.filter(x=>x.escortOf===e.id&&x.dead).length; }
+function phaseDue(e,def){
+  if(def.at!=null && e.hp/e.maxHp<=def.at) return true;
+  if(def.escortsLost!=null && e.escortTotal>0){
+    const need=def.escortsLost==='all'?e.escortTotal:def.escortsLost;
+    return escortsLostCount(e)>=need;
+  }
+  return false;
+}
+// What a phase (or a starting trait) actually does to the boss.
+function applyFx(e,fx){
+  if(fx.atk) e.atk=Math.max(1,(e.atk||0)+fx.atk);
+  if(fx.atkPct) e.atk=Math.round((e.atk||e.level)*(1+fx.atkPct/100));
+  if(fx.def) e.def=Math.max(0,(e.def||0)+fx.def);
+  if(fx.spd) e.spd=Math.max(1,(e.spd||0)+fx.spd);
+  if('parry' in fx) e.parry=fx.parry;
+  if('counter' in fx) e.counter=fx.counter;
+  if('selfDmg' in fx) e.selfDmg=fx.selfDmg;
+  if('env' in fx){ e.env=fx.env; e.envLabel=(e.onHit&&e.onHit.status==='fire')?'the flames':'the toxic fumes'; }
+  if(fx.onHit) e.onHit=fx.onHit;
+  if(fx.heal){ e.hp=Math.min(e.maxHp,e.hp+Math.round(e.maxHp*fx.heal)); paintHp(e); }
+  if(fx.summon) spawnMinions(e,fx.summon,true);
+  e.level=Math.max(e.level,e.atk||0);
 }
 function checkPhase(e){
-  if(!e.phases||e.dead) return;
-  const pct=e.hp/e.maxHp;
+  if(!e.phases||e.dead||e._phasing) return;
+  e._phasing=true;
   let idx=e.phases.findIndex(p=>p.state==='on');
-  const want=e.phaseAt.filter(t=>pct<=t).length;
-  while(idx<want){
+  while(idx+1<e.phaseDefs.length && phaseDue(e,e.phaseDefs[idx+1])){
     e.phases[idx].state='dn'; idx++; e.phases[idx].state='on';
-    e.atk=Math.round((e.atk||e.level)*1.2); e.level=Math.max(e.level,e.atk); e.spd=(e.spd||0)+1;
-    const roman=['I','II','III'][idx];
+    const def=e.phaseDefs[idx];
     SFX.phase();
-    addLog('le-b',`⚠ ${e.name} enters <b>Phase ${roman}</b> — enraged, hits harder and moves faster!`);
-    floatDmg('ecard-'+e.id,`⚠ PHASE ${roman}`,'enter');
+    addLog('le-b',`⚠ ${e.name} — <b>Phase ${ROMAN[idx]}: ${def.label}</b>. ${def.log||''}`);
+    floatDmg('ecard-'+e.id,`⚠ PHASE ${ROMAN[idx]}`,'enter');
+    if(def.fx) applyFx(e,def.fx);
   }
+  e._phasing=false;
   const pips=document.querySelector(`#ecard-${e.id} .ephs`);
   if(pips) pips.innerHTML=e.phases.map(p=>`<div class="eph ${p.state}" title="${p.label}"></div>`).join('');
 }
 
-function updateEnemyHp(e){
+// Builds a boss fight from the data. Returns null if the boss has no definition.
+async function buildBoss(bossId){
+  if(typeof window.arelas==='undefined') return null;
+  const v=await window.arelas.getBoss(bossId); if(!v) return null;
+  const b=v.boss, c=v.enc, big=!bossId.startsWith('MB');
+  const rematch=!!(SETUP.bossRematch||v.defeated);
+  SETUP.bossRematch=rematch;
+  const base={hp:c.hp||b.hp, atk:c.atk||b.atk, def:c.def||b.def, spd:c.spd||b.spd, lck:c.lck||b.lck};
+  const boss={
+    id:'e'+(EID++), type:big?'boss':'miniboss', name:b.name, title:b.title,
+    level:base.atk, atk:base.atk, def:base.def, spd:base.spd, lck:base.lck,
+    hp:base.hp, maxHp:base.hp, sta:Math.max(20,Math.floor(base.hp*.6)), maxSta:Math.max(20,Math.floor(base.hp*.6)),
+    portrait:big?'👑':getPortrait(b.name), faction:b.affiliation, status:[], gear:[],
+    phases:null, dead:false, hidden:false, base,
+    phaseDefs:c.phases||null, opener:!!c.opener, grab:c.grab||0, onHit:c.onHit||null,
+    fireMult:c.fireMult??1, summonPerRound:c.summonPerRound||null,
+    loot:{xp:rematch?0:c.xp, coin:rematch?[0,0]:[c.coin,c.coin], drops:[]},
+  };
+  const escorts=[];
+  (c.escorts||[]).forEach(d=>{ for(let i=0;i<d.count;i++) escorts.push(makeMinion(boss,{...d},i,true)); });
+  boss.escortTotal=escorts.length;
+  const first=(b.description||'').split(/(?<=\.)\s/)[0];
+  const lowLv=SETUP.playerLevel<c.recLevel-2;
+  const enc={
+    encounter:b.name, danger:'High',
+    notes:`${first} Recommended level ${c.recLevel}.`
+      +(lowLv?` You are level ${SETUP.playerLevel} — this will be brutal without a strong crew.`:'')
+      +(rematch?' You have beaten them before — no reward this time.':''),
+    xp_reward:boss.loot.xp, reward_copper:rematch?0:c.coin,
+  };
+  return {enemies:[boss,...escorts], enc, title:b.name};
+}
+
+// Damage over time, burning ground and the like — runs at the end of every round.
+function tickEffects(){
+  const hurt=(u,isAlly,dmg,why)=>{
+    if(u.dead||dmg<=0) return;
+    u.hp=Math.max(0,u.hp-dmg);
+    floatDmg((isAlly?'acard-':'ecard-')+u.id,dmg,'dmg');
+    addLog(isAlly?'le-e':'le-s',`${u.name} takes <span class="lh">${dmg} dmg</span> from ${why}.`);
+    if(isAlly){ updateAllyHp(u); if(u.hp<=0){u.dead=true;killAlly(u);} }
+    else      { updateEnemyHp(u); if(u.hp<=0){u.dead=true;killEnemy(u);} }
+  };
+  let expired=false;
+  [...ALLIES.map(u=>[u,true]),...ENEMIES.filter(e=>!e.hidden).map(u=>[u,false])].forEach(([u,isAlly])=>{
+    if(u.dead||!u.status) return;
+    u.status.forEach(st=>{
+      const m=STATUS_META[st.id];
+      if(m){ hurt(u,isAlly,m.dmg,st.label.toLowerCase()); if(st.turns!=null) st.turns--; }
+    });
+    const before=u.status.length;
+    u.status=u.status.filter(st=>!(st.turns!=null&&st.turns<=0));
+    if(u.status.length!==before) expired=true;
+  });
+  ENEMIES.filter(e=>!e.dead&&!e.hidden).forEach(e=>{
+    if(e.env) ALLIES.filter(a=>!a.dead).forEach(a=>hurt(a,true,e.env,e.envLabel||'the hazard'));
+    if(e.selfDmg) hurt(e,false,e.selfDmg,'its own reckless dose');
+    if(e.summonPerRound){
+      const alive=ENEMIES.filter(x=>!x.dead&&x.summonedBy===e.id).length;
+      if(alive<e.summonPerRound.max) spawnMinions(e,[{name:e.summonPerRound.name,count:1,power:e.summonPerRound.power}],false);
+    }
+  });
+  if(expired) renderEnemies();
+  renderParty();
+}
+// A boss striking back at whoever just hit it.
+function counterStrike(e,t){
+  if(t.dead) return;
+  const hit=calcHit(e,t,null); if(hit.miss) return;
+  let d=hit.dmg;
+  if(t.queuedAction&&t.queuedAction.action==='defend') d=Math.max(1,Math.floor(d*0.7));
+  t.hp=Math.max(0,t.hp-d);
+  SFX.hurt(hit.crit);
+  addLog('le-b',`${e.name} counters ${t.name} — <span class="lh">${d} dmg</span>.`);
+  floatDmg('acard-'+t.id,d,hit.crit?'crit':'dmg');
+  updateAllyHp(t);
+  if(t.hp<=0){t.dead=true;killAlly(t);}
+}
+
+function updateEnemyHp(e){ paintHp(e); checkPhase(e); }
+function paintHp(e){
   const pct=e.maxHp?e.hp/e.maxHp:0;
   const f=document.getElementById('ehpf-'+e.id),v=document.getElementById('ehpv-'+e.id);
   if(f){f.style.width=(pct*100)+'%';f.className=`ehpf ${hpCls(pct)}`;}
@@ -2010,7 +2202,6 @@ function updateEnemyHp(e){
   const tf=document.getElementById('thf-'+e.id),tv=document.getElementById('thv-'+e.id);
   if(tf) tf.style.width=(pct*100)+'%';
   if(tv) tv.textContent=`${e.hp}/${e.maxHp}`;
-  checkPhase(e);
 }
 function updateAllyHp(a){
   const pct=a.maxHp?a.hp/a.maxHp:0;
