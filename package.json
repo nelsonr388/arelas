@@ -1,19 +1,23 @@
 {
   "name": "arelas-chronicles",
   "version": "1.0.0",
-  "description": "Arelas Chronicles — A Roman Criminal Empire RPG",
+  "description": "Arelas Chronicles \u2014 a Roman-era criminal empire RPG",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "build": "electron-builder --mac",
-    "build:dmg": "electron-builder --mac dmg"
+    "build:dmg": "electron-builder --mac dmg",
+    "test": "node scripts/check.js"
   },
   "build": {
     "appId": "com.arelas.chronicles",
     "productName": "Arelas Chronicles",
     "mac": {
       "category": "public.app-category.games",
-      "target": ["dmg", "zip"]
+      "target": [
+        "dmg",
+        "zip"
+      ]
     },
     "files": [
       "src/**/*",
@@ -24,5 +28,24 @@
   "devDependencies": {
     "electron": "^28.0.0",
     "electron-builder": "^24.0.0"
-  }
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "author": "nelsonr388",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nelsonr388/arelas.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nelsonr388/arelas/issues"
+  },
+  "homepage": "https://github.com/nelsonr388/arelas#readme",
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "game",
+    "rpg",
+    "electron"
+  ]
 }
