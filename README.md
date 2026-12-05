@@ -10,7 +10,10 @@ A Roman-era criminal-empire RPG for Mac, built with Electron. You play Charles, 
 - **Sound effects** — synthesized in the app; no audio files needed. Mute button included.
 - **Three save slots**, written safely so a crash can't corrupt a save.
 
-## Quick start
+## Download and play
+Grab the latest Mac (`.dmg`) or Windows (`.exe`) build from the [Releases page](https://github.com/nelsonr388/arelas/releases). The app isn't signed, so on Mac right-click it and choose **Open** the first time; on Windows choose **More info → Run anyway**.
+
+## Run from source
 Requires [Node.js](https://nodejs.org) 18+ on macOS.
 
 ```bash
